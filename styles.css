@@ -33,14 +33,14 @@
   --mona: "Mona Sans", -apple-system, system-ui, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sea); overscroll-behavior: none; }
+html, body { margin: 0; height: var(--appH, 100%); overflow: hidden; background: var(--sea); overscroll-behavior: none; }
 body { font: 400 17px/22px var(--sf); letter-spacing: 0; color: var(--label); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 button { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
 /* map */
-#map { position: fixed; inset: 0; background: var(--sea); }
+#map { position: fixed; left: 0; right: 0; top: 0; height: var(--appH, 100%); background: var(--sea); }
 .leaflet-container { background: var(--sea); font: inherit; outline: 0; }
 .leaflet-control-container { display: none; }
 .leaflet-div-icon { background: none; border: 0; }
@@ -69,10 +69,11 @@ body.menu-open .controls .filter { color: var(--peach); }
 body.large .controls { opacity: 0; transform: scale(.85); pointer-events: none; }
 
 /* sheet: one tall panel moved by transform, snaps to detents */
-.sheet { z-index: 600; left: 0; right: 0; bottom: 0; top: auto; height: calc(100dvh - var(--safe-top) - 10px); border-radius: var(--sheet-r) var(--sheet-r) 0 0;
-  overflow: hidden; display: flex; flex-direction: column; transform: translate3d(0, var(--y, 100%), 0); transition: transform .48s cubic-bezier(.2, .9, .25, 1), background-color .3s ease; will-change: transform; touch-action: none; }
-.sheet.dragging { transition: background-color .3s ease; }
-.sheet.full { background: var(--glass-solid); }
+.sheet { z-index: 600; left: 0; right: 0; top: 0; bottom: auto; height: var(--sheetH, 80vh); border-radius: var(--sheet-r) var(--sheet-r) 0 0;
+  overflow: hidden; display: flex; flex-direction: column; transform: translate3d(0, calc(var(--top0, 60px) + var(--y, 100vh)), 0); transition: transform .42s cubic-bezier(.25, 1, .3, 1);
+  will-change: transform; touch-action: none; background: rgba(26, 23, 42, .96); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 -8px 30px -12px rgba(8, 10, 30, .5); contain: layout paint; }
+.sheet.dragging { transition: none; }
+.sheet.full { background: rgba(22, 19, 37, .985); }
 .grabber { flex: none; height: 22px; display: grid; place-items: center; cursor: grab; }
 .grabber::after { content: ""; width: 36px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .3); }
 .scroll { flex: 1; overflow: hidden; position: relative; overscroll-behavior: contain; touch-action: pan-y; }

@@ -47,14 +47,14 @@
   const LAND = L.latLngBounds([[-8250, -8900], [9800, 2650]]);
   const TB = L.latLngBounds([[-8448, -10240], [10240, 3840]]);
   const map = L.map('map', { crs, minZoom: 0, maxZoom: 6, zoomSnap: 0.25, zoomDelta: .5, attributionControl: false, zoomControl: false, maxBounds: LAND.pad(0.35), maxBoundsViscosity: .8, bounceAtZoomLimits: false });
-  L.tileLayer('tiles/{z}/{x}/{y}.webp', { minZoom: 0, maxZoom: 6, maxNativeZoom: 3, tileSize: 256, keepBuffer: 8, bounds: TB, updateWhenZooming: false, className: 'under' }).addTo(map);
-  L.tileLayer('tiles/{z}/{x}/{y}.webp', { minZoom: 0, maxZoom: 6, maxNativeZoom: 5, tileSize: 256, detectRetina: true, keepBuffer: 4, bounds: TB, updateWhenIdle: false }).addTo(map);
+  L.imageOverlay('underlay.webp', L.latLngBounds([[-10240, -10240], [10240, 4096]]), { interactive: false }).addTo(map);
+  const PadTiles = L.TileLayer.extend({ _getTiledPixelBounds: function (c) { const b = L.TileLayer.prototype._getTiledPixelBounds.call(this, c); const p = this.options.pad || 0; return L.bounds(b.min.subtract([p, p]), b.max.add([p, p])) } });
+  new PadTiles('tiles/{z}/{x}/{y}.webp', { minZoom: 0, maxZoom: 6, maxNativeZoom: 3, tileSize: 256, keepBuffer: 10, bounds: TB, pad: 512 }).addTo(map);
+  new PadTiles('tiles/{z}/{x}/{y}.webp', { minZoom: 0, maxZoom: 6, maxNativeZoom: 5, tileSize: 256, detectRetina: true, keepBuffer: 6, bounds: TB, updateWhenIdle: false, updateInterval: 120, pad: 256 }).addTo(map);
 
   const desk = () => matchMedia('(min-width: 900px)').matches;
   const sheet = document.getElementById('sheet');
   const scroll = document.getElementById('scroll');
-  const safeB = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0;
-  const PEEK = 104;
 
   let view = 'browse';
   let detent = 'peek';
@@ -63,8 +63,24 @@
   let browseScroll = 0;
 
   /* sheet engine */
-  const sheetH = () => sheet.offsetHeight;
-  const yFor = d => d === 'full' ? 0 : d === 'place' ? Math.max(0, sheetH() - placeH) : Math.max(0, sheetH() - PEEK - safeB());
+  let APPH = 0, ST = 0, SB = 0;
+  function measure() {
+    const pr = document.createElement('div');
+    pr.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+    document.body.appendChild(pr);
+    const cs = getComputedStyle(pr); ST = parseFloat(cs.paddingTop) || 0; SB = parseFloat(cs.paddingBottom) || 0; pr.remove();
+    const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    const portrait = innerHeight >= innerWidth;
+    APPH = standalone && portrait ? Math.max(innerHeight, screen.height) : innerHeight;
+    const R = document.documentElement.style;
+    R.setProperty('--appH', APPH + 'px');
+    R.setProperty('--top0', (ST + 10) + 'px');
+    R.setProperty('--sheetH', (APPH - ST - 10) + 'px');
+    if (map) map.invalidateSize(false);
+  }
+  const sheetH = () => APPH - ST - 10;
+  const peekVis = () => { const pk = document.getElementById('peek'); return 22 + (pk ? pk.offsetHeight : 76) + Math.max(SB, 8) };
+  const yFor = d => d === 'full' ? 0 : d === 'place' ? Math.max(0, sheetH() - placeH) : Math.max(0, sheetH() - peekVis());
   function setY(y) { sheet.style.setProperty('--y', y + 'px') }
   function snap(d) {
     detent = d;
@@ -74,7 +90,7 @@
     setY(yFor(d));
     if (d !== 'full') scroll.scrollTop = 0;
   }
-  const visibleBottom = () => desk() ? 0 : (detent === 'full' ? 0 : sheetH() - yFor(detent));
+  const visibleBottom = () => desk() ? 0 : (detent === 'full' ? 0 : APPH - (ST + 10 + yFor(detent)));
 
   /* region labels */
   const labelMarkers = D.regions.map(r => ({ r, m: L.marker([r.y, r.x], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<span class="mlabel ${r.size}">${esc(r.name)}</span>` }) }).addTo(map) }));
@@ -244,7 +260,7 @@
   }
   function fitPlace(keep) {
     const inner = scroll.firstElementChild;
-    placeH = Math.min(Math.round(innerHeight * .72), inner.scrollHeight + 22 + 4);
+    placeH = Math.min(Math.round(APPH * .72), inner.scrollHeight + 22 + Math.max(SB, 8));
     if (!keep || detent !== 'full') snap('place');
   }
 
@@ -302,10 +318,8 @@
       g.active = true; sheet.classList.add('dragging');
     }
     e.preventDefault();
-    let y = g.base + dy;
     const maxY = yFor(order()[0]);
-    if (y < 0) y = y / 3;
-    if (y > maxY) y = maxY + (y - maxY) / 2.5;
+    let y = Math.min(Math.max(g.base + dy, 0), maxY + (view === 'place' ? 140 : 0));
     setY(y);
     g.samples.push([t.clientY, e.timeStamp]); if (g.samples.length > 5) g.samples.shift();
   }, { passive: false });
@@ -382,12 +396,11 @@
   }, 1000);
 
   addEventListener('keydown', e => { if (e.key === 'Escape') { if (document.body.className.match(/menu-open|sync-open/)) closeOverlays(); else if (selected) closePlace(); else if (detent === 'full') snap('peek') } });
-  addEventListener('resize', () => { snap(detent); drawBlips() });
+  addEventListener('resize', () => { measure(); snap(detent); drawBlips() });
+  addEventListener('orientationchange', () => setTimeout(() => { measure(); snap(detent) }, 300));
 
   /* boot */
-  document.documentElement.style.setProperty('--sb', getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom'));
-  const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(probe);
-  document.documentElement.style.setProperty('--sb', probe.offsetHeight + 'px'); probe.remove();
+  measure();
   renderBrowse();
   snap('peek');
   renderClock();
