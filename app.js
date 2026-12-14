@@ -24,10 +24,10 @@
   const hhmm = m => { m = ((Math.floor(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') };
 
   /* state */
-  const DEF = { done: {}, seen: {}, cats: {}, finaleOnly: false, who: 'any', hideDone: false, nowOnly: false, sync: null };
+  const DEF = { done: {}, seen: {}, step: {}, cats: {}, finaleOnly: false, who: 'any', hideDone: false, nowOnly: false, sync: null };
   let S;
   try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY)) || {}) } catch (e) { S = Object.assign({}, DEF) }
-  for (const k of ['done', 'seen', 'cats']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
+  for (const k of ['done', 'seen', 'step', 'cats']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
   try { const old = JSON.parse(localStorage.getItem('leonida.v1')); if (old && old.done) for (const k in old.done) S.done[k] = S.done[k] || old.done[k] } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
 
@@ -35,6 +35,9 @@
   const byId = Object.fromEntries(places.map(p => [p.id, p]));
   const usedCats = Object.keys(CATS).filter(k => places.some(p => p.cat === k));
   const isDone = p => !!S.done[p.id];
+  const stepIdx = p => p.steps ? Math.max(0, Math.min(p.steps.length - 1, S.step[p.id] != null ? S.step[p.id] : (p.stepStart || 0))) : 0;
+  const curStep = p => p.steps ? p.steps[stepIdx(p)] : null;
+  const pos = p => { const s = !isDone(p) && curStep(p); return s && s.x != null ? [s.y, s.x] : [p.y, p.x] };
 
   /* game clock */
   const gameNow = () => S.sync ? (S.sync.min + (Date.now() - S.sync.at) / 1000 / GAME_SEC_PER_MIN) % 1440 : null;
@@ -126,7 +129,7 @@
     const z = map.getZoom();
     for (const id in markers) if (!vis.some(p => p.id === id)) { markers[id].remove(); delete markers[id] }
     for (const p of order) {
-      const pt = map.latLngToContainerPoint([p.y, p.x]);
+      const pt = map.latLngToContainerPoint(pos(p));
       let kind = p.id === selected ? 'sel' : (!selected && view === 'browse' && nxt && p.id === nxt.id) ? 'next' : isDone(p) || p.status === 'maybe_done' ? 'dot' : 'disc';
       if (kind === 'disc' && z < 4 && placed.some(o => o.kind !== 'dot' && Math.hypot(o.pt.x - pt.x, o.pt.y - pt.y) < 22)) kind = 'dot';
       placed.push({ pt, kind });
@@ -135,15 +138,18 @@
       const html = `<div class="pinwrap">${svgBlip(p, kind)}${label}</div>`;
       let m = markers[p.id];
       if (!m) {
-        m = L.marker([p.y, p.x], { keyboard: true, title: p.label, icon: L.divIcon({ className: '', iconSize: [0, 0], html }) });
+        m = L.marker(pos(p), { keyboard: true, title: p.label, icon: L.divIcon({ className: '', iconSize: [0, 0], html }) });
         m.on('click', () => openPlace(p.id));
         m.addTo(map); markers[p.id] = m; m._k = key;
       } else if (m._k !== key) { m.setIcon(L.divIcon({ className: '', iconSize: [0, 0], html })); m._k = key }
+      const ll = pos(p), cur = m.getLatLng(); if (cur.lat !== ll[0] || cur.lng !== ll[1]) m.setLatLng(ll);
       m.setZIndexOffset(kind === 'sel' ? 3000 : kind === 'next' ? 2500 : kind === 'disc' ? 1000 - p.rank : -500);
     }
     if (ring) { ring.remove(); ring = null }
     const sp = selected && byId[selected];
-    if (sp && sp.prec !== 'exact') ring = L.circle([sp.y, sp.x], { radius: sp.r || (sp.prec === 'area' ? 800 : 300), color: '#fff', weight: 2, opacity: .9, fillColor: HEX[sp.cat], fillOpacity: .12, interactive: false }).addTo(map);
+    const cs = sp && !isDone(sp) && curStep(sp);
+    if (cs && cs.x != null) { if (cs.r) ring = L.circle([cs.y, cs.x], { radius: cs.r, color: '#fff', weight: 2, opacity: .9, fillColor: HEX[sp.cat], fillOpacity: .12, interactive: false }).addTo(map) }
+    else if (sp && sp.prec !== 'exact') ring = L.circle([sp.y, sp.x], { radius: sp.r || (sp.prec === 'area' ? 800 : 300), color: '#fff', weight: 2, opacity: .9, fillColor: HEX[sp.cat], fillOpacity: .12, interactive: false }).addTo(map);
     requestAnimationFrame(() => declutter(placed));
   }
   function declutter(placed) {
@@ -272,19 +278,37 @@
     if (!S.sync) return `<div class="v">${hhmm(p.win[0])} to ${hhmm(p.win[1])}</div>`;
     return openNow(p) ? `<div class="v open">Open until ${hhmm(p.win[1])}</div>` : `<div class="v closed">Opens at ${hhmm(p.win[0])}</div>`;
   }
+  const flyTo = (ll, minZ) => {
+    const z = Math.max(map.getZoom(), minZ);
+    const target = map.project(ll, z);
+    const off = desk() ? L.point(-215, 0) : L.point(0, (visibleBottom('place') - 70) / 2);
+    map.flyTo(map.unproject(target.add(off), z), z, { animate: true, duration: .6 });
+  };
   function renderPlace(p) {
     view = 'place';
     sheet.className = sheet.className.replace(/\b\w+-view\b/g, '').trim() + ' place-view';
     const seen = S.seen[p.id] || {};
-    const steps = STEPS.map(([k, t]) => {
-      const val = dec(p[k]); if (!val) return '';
-      return `<div class="step ${seen[k] ? 'open' : ''}" data-step="${k}"><button class="step-row"><span class="k">${t}</span><span class="pill">Show</span><svg class="chev" viewBox="0 0 20 20"><path d="M5 8l5 5 5-5"/></svg></button>
-        <div class="step-body"><div><p>${esc(val)}${k === 'name' && p.namePt ? `<span class="pt">Em português: ${esc(dec(p.namePt))}</span>` : ''}</p></div></div></div>`;
-    }).join('');
-    const progress = isDone(p) ? 'Done' : p.status === 'started' ? 'Started' : p.status === 'maybe_done' ? 'Maybe done' : 'Not started';
+    const row = (k, t, val, extra = '') => `<div class="step ${seen[k] ? 'open' : ''}" data-step="${k}"><button class="step-row"><span class="k">${t}</span><span class="pill">Show</span><svg class="chev" viewBox="0 0 20 20"><path d="M5 8l5 5 5-5"/></svg></button>
+        <div class="step-body"><div><p>${esc(val)}${k === 'name' && p.namePt ? `<span class="pt">Em português: ${esc(dec(p.namePt))}</span>` : ''}</p>${extra}</div></div></div>`;
+    const stepped = !!p.steps && !isDone(p);
+    const idx = stepIdx(p), last = p.steps ? idx >= p.steps.length - 1 : true;
+    let steps = '';
+    if (stepped) {
+      const cs = p.steps[idx];
+      steps += row('now' + idx, idx === 0 ? 'First step' : 'Next step', dec(cs.t), cs.x != null ? '<button class="spot" id="spotBtn">Show this spot on the map</button>' : '');
+      if (dec(p.name)) steps += row('name', 'Its name', dec(p.name));
+    } else {
+      steps = STEPS.map(([k, t]) => { const val = dec(p[k]); return val ? row(k, t, val) : '' }).join('');
+    }
+    const progress = isDone(p) ? 'Done' : stepped ? (idx > 0 ? 'In progress' : 'Not started') : p.status === 'started' ? 'Started' : p.status === 'maybe_done' ? 'Maybe done' : 'Not started';
     const notes = [];
     if (p.finale) notes.push('<div class="note fin">Do it before the finale.</div>');
-    if (p.prec !== 'exact') notes.push('<div class="note">The start is somewhere inside the circle.</div>');
+    if (p.whoNote && stepped) notes.push(`<div class="note">${esc(p.whoNote)}.</div>`);
+    if (stepped) { const cs = p.steps[idx]; if (cs.r) notes.push('<div class="note">This step is somewhere inside the circle.</div>') }
+    else if (p.prec !== 'exact') notes.push('<div class="note">The start is somewhere inside the circle.</div>');
+    const foot = isDone(p) ? `<button class="primary secondary" id="doneBtn">Mark as not done</button>`
+      : stepped && !last ? `${idx > 0 ? '<button class="ghost" id="backBtn">Back</button>' : ''}<button class="primary" id="stepBtn"><svg viewBox="0 0 20 20"><path d="M4.5 10.4l3.6 3.6 7.4-7.6"/></svg>Done with this step</button>`
+      : `${stepped && idx > 0 ? '<button class="ghost" id="backBtn">Back</button>' : ''}<button class="primary" id="doneBtn"><svg viewBox="0 0 20 20"><path d="M4.5 10.4l3.6 3.6 7.4-7.6"/></svg>Mark as done</button>`;
     scroll.innerHTML = `<div class="place">
       <div class="place-body" id="placeBody">
         <div class="place-head">
@@ -299,16 +323,33 @@
         ${notes.join('')}
         <div class="steps">${steps}</div>
       </div>
-      <div class="place-foot"><button class="primary ${isDone(p) ? 'secondary' : ''}" id="doneBtn">${isDone(p) ? 'Mark as not done' : '<svg viewBox="0 0 20 20"><path d="M4.5 10.4l3.6 3.6 7.4-7.6"/></svg>Mark as done'}</button></div>
+      <div class="place-foot">${foot}</div>
     </div>`;
     document.getElementById('closeBtn').onclick = () => closePlace();
-    document.getElementById('doneBtn').onclick = () => {
+    const doneBtn = document.getElementById('doneBtn');
+    if (doneBtn) doneBtn.onclick = () => {
       if (isDone(p)) { delete S.done[p.id]; save(); renderPlace(p); drawBlips(); renderHead(); return }
       S.done[p.id] = Date.now(); save();
-      const b = document.getElementById('doneBtn'); b.innerHTML = '<svg viewBox="0 0 20 20"><path d="M4.5 10.4l3.6 3.6 7.4-7.6"/></svg>Done';
+      doneBtn.innerHTML = '<svg viewBox="0 0 20 20"><path d="M4.5 10.4l3.6 3.6 7.4-7.6"/></svg>Done';
       toast('Marked as done', 'Undo', () => { delete S.done[p.id]; save(); refresh() });
       setTimeout(() => closePlace('peek'), 600);
     };
+    const stepBtn = document.getElementById('stepBtn');
+    if (stepBtn) stepBtn.onclick = () => {
+      const n = idx + 1;
+      S.step[p.id] = n;
+      S.seen[p.id] = Object.assign({}, S.seen[p.id], { ['now' + n]: true });
+      save(); renderPlace(p); drawBlips(); renderHead();
+      const ns = p.steps[n]; if (ns && ns.x != null) flyTo([ns.y, ns.x], ns.r ? 2.75 : 3.25);
+      const pb = document.getElementById('placeBody'); if (pb) pb.scrollTop = 0;
+    };
+    const backBtn = document.getElementById('backBtn');
+    if (backBtn) backBtn.onclick = () => {
+      S.step[p.id] = Math.max(0, idx - 1); save(); renderPlace(p); drawBlips();
+      const ps = p.steps[Math.max(0, idx - 1)]; if (ps && ps.x != null) flyTo([ps.y, ps.x], ps.r ? 2.75 : 3.25);
+    };
+    const spotBtn = document.getElementById('spotBtn');
+    if (spotBtn) spotBtn.onclick = () => { const cs = p.steps[idx]; flyTo([cs.y, cs.x], cs.r ? 2.75 : 3.5) };
     scroll.querySelectorAll('.step-row').forEach(b => b.onclick = () => {
       const st = b.closest('.step'), k = st.dataset.step;
       const open = !st.classList.contains('open');
@@ -327,7 +368,7 @@
     snap('place', { pan: false });
     drawBlips();
     const z = Math.max(map.getZoom(), p.prec === 'area' ? 2.25 : 3.25);
-    const target = map.project([p.y, p.x], z);
+    const target = map.project(pos(p), z);
     const off = desk() ? L.point(-215, 0) : L.point(0, (visibleBottom('place') - 70) / 2);
     map.flyTo(map.unproject(target.add(off), z), z, { animate: true, duration: .6 });
     history.replaceState(null, '', location.pathname + location.search + '#' + id);

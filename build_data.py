@@ -34,6 +34,23 @@ def win(pid):
     return [m(a), m(b)]
 
 
+STEPS = {
+    'gellhorn-missing-tourists': {
+        'start': 2,
+        'who': 'Either, alone at the end',
+        'steps': [
+            ("Read the Missing Persons poster in the Starlet Motel office. It adds the Kelly County Tip Line to your phone.", -5366, 3480, 0),
+            ("Go to the long abandoned building just north of Moses' shop. Crawl in through the gap on the right and look at the three photos in the lockers.", -6425, 3336, 0),
+            ("Tree photo. Go to the small C-shaped pond between the Wild Hog airstrip and town. Look inside the half-sunk car, then call the Kelly County Tip Line.", -6900, 3270, 380),
+            ("Junkyard photo. Go to the junkyard just east of the Pay 'n' Spray. Open the trunk of the pink car, then call the tip line.", -6270, 3285, 300),
+            ("Trailer photo. Go to the abandoned trailer park by the water tower, west of Hank's Waffles. Check under the trailer floor, then call the tip line.", -6420, 4545, 280),
+            ("After the third call, go back to the building just north of Moses' shop with one character only. If your partner is with you, nothing happens.", -6425, 3336, 0),
+            ("The game takes over from here. Follow it to the end, then come back and mark this as done.", None, None, 0),
+        ],
+    },
+}
+
+
 WITH = {'ufo-abduction-alien-chain': 'alone', 'haunted-car-ghost-girl': 'alone'}
 
 
@@ -84,6 +101,12 @@ def main(src_path, out_path):
             rec['parts'] = p['parts']
         if win(pid):
             rec['win'] = win(pid)
+        if pid in STEPS:
+            st = STEPS[pid]
+            rec['steps'] = [dict(t=b64(t), **({'x': x, 'y': y} if x is not None else {}), **({'r': r} if r else {})) for t, x, y, r in st['steps']]
+            rec['stepStart'] = st.get('start', 0)
+            if st.get('who'):
+                rec['whoNote'] = st['who']
         if p.get('character') in ('jason', 'lucia', 'both'):
             rec['character'] = p['character']
         out.append(rec)
