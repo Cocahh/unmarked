@@ -32,10 +32,20 @@
   </button>
 </div>
 
+<button class="lg clock" id="clockBtn" aria-label="Sync the game time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span id="clockTxt" class="dim">Set time</span></button>
+
+<div class="lg sync" id="sync" role="dialog" aria-label="Sync the game time">
+  <h2>Game time</h2>
+  <p>Look at the clock in your game and enter it here. Unmarked keeps it running at game speed.</p>
+  <input type="time" id="timeIn" value="12:00">
+  <button class="primary" id="syncBtn">Sync</button>
+  <div class="row2"><span>Only show what I can do now</span><button class="sw" id="nowSw" aria-label="Only show what I can do now"></button></div>
+  <p>A day in Leonida lasts about 2 h 24 min. If you pause the game for a while, sync again.</p>
+</div>
+
 <section class="lg sheet" id="sheet" aria-label="Places">
   <div class="grabber" id="grabber" aria-hidden="true"></div>
   <div class="scroll" id="scroll"></div>
-  <div class="footer" id="footer" hidden></div>
 </section>
 
 <div class="lg menu" role="menu" aria-label="Show on the map" id="menu"></div>
@@ -45,5 +55,6 @@
 <script src="data.js"></script>
 <script>if (/[?&]sample=1(&|$)/.test(location.search)) document.write('<script src="data.sample.js"><\/script>');</script>
 <script src="app.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

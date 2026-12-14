@@ -13,6 +13,33 @@ REGIONS = [
 ]
 
 
+WIN = {
+    'ufo-abduction-alien-chain': '22:00-03:00', 'circles-of-hell': '22:00-04:00', 'haunted-car-ghost-girl': '23:00-04:00',
+    'vice-city-portal-tommy': '19:00-06:00', 'president-russo-bunkers': '07:00-12:00', 'kirk-skunk-ape': '20:00-05:00',
+    'final-flush-no-flushers': '20:00-05:00', 'ghost-ship-cursed-knife': '00:00-03:30', 'killer-karen-lake-bonner': '00:00-05:00',
+    'no-paws-clause': '21:00-04:30', 'merman': '07:00-19:00', 'naked-gene': '18:00-04:00', 'ufo-snipers': '22:00-02:00',
+    'scarface-sunlite-motel': '12:00-15:00', 'backyard-wrestling-gentrifier': '07:00-19:00', 'rita-psychic': '21:00-05:00',
+    'robot-doll-warehouse': '20:00-05:00', 'gliding-man-watchtowers': '22:00-03:00', 'bud-ufo-believer': '20:00-05:00',
+    'tmnt-sewer-outfall': '22:00-05:00', 'pennywise-elevator': '00:00-05:00', 'ufo-house-ambrosia': '02:00-05:00',
+    'voice-in-the-tall-grass': '03:30-04:30', 'jimmy-drunken-sailor': '02:00-04:00',
+}
+
+
+def win(pid):
+    w = WIN.get(pid)
+    if not w:
+        return None
+    a, b = w.split('-')
+    m = lambda t: int(t[:2]) * 60 + int(t[3:])
+    return [m(a), m(b)]
+
+
+WITH = {'ufo-abduction-alien-chain': 'alone', 'haunted-car-ghost-girl': 'alone'}
+
+
+FINALE = {'circles-of-hell', 'gellhorn-missing-tourists', 'freddie-hurricane', 'robot-doll-warehouse'}
+
+
 def b64(s):
     return base64.b64encode(s.encode('utf-8')).decode() if s else ''
 
@@ -46,7 +73,8 @@ def main(src_path, out_path):
         rec = {
             'id': pid, 'cat': p['family'], 'label': o['label'], 'area': p['area'],
             'x': round(x), 'y': round(y), 'prec': p['precision'], 'rank': o['rank'], 'tier': o['tier'],
-            'finale': p['missable'] in ('locks_after_finale', 'time_limited'),
+            'finale': p['missable'] in ('locks_after_finale', 'time_limited') or pid in FINALE,
+            'with': WITH.get(pid, p.get('_with', 'either')),
             'status': {'started': 'started', 'maybe_done': 'maybe_done'}.get(p['done'], 'new'),
             'hint': b64(o['hint']), 'nudge': b64(o['nudge']), 'name': b64(p['name_en']), 'namePt': b64(p.get('name_pt') or ''),
         }
@@ -54,8 +82,8 @@ def main(src_path, out_path):
             rec['r'] = int(p['radius_m'])
         if p.get('parts', 1) > 1:
             rec['parts'] = p['parts']
-        if p.get('time'):
-            rec['time'] = p['time']
+        if win(pid):
+            rec['win'] = win(pid)
         if p.get('character') in ('jason', 'lucia', 'both'):
             rec['character'] = p['character']
         out.append(rec)
