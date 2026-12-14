@@ -47,7 +47,8 @@
   const LAND = L.latLngBounds([[-8250, -8900], [9800, 2650]]);
   const TB = L.latLngBounds([[-8448, -10240], [10240, 3840]]);
   const map = L.map('map', { crs, minZoom: 0, maxZoom: 6, zoomSnap: 0.25, zoomDelta: .5, attributionControl: false, zoomControl: false, maxBounds: LAND.pad(0.35), maxBoundsViscosity: .8, bounceAtZoomLimits: false });
-  L.imageOverlay('underlay.webp', L.latLngBounds([[-10240, -10240], [10240, 4096]]), { interactive: false }).addTo(map);
+  map.createPane('under'); map.getPane('under').style.zIndex = 150; map.getPane('under').style.pointerEvents = 'none';
+  L.imageOverlay('underlay.webp', L.latLngBounds([[-10240, -10240], [10240, 4096]]), { interactive: false, pane: 'under' }).addTo(map);
   const PadTiles = L.TileLayer.extend({ _getTiledPixelBounds: function (c) { const b = L.TileLayer.prototype._getTiledPixelBounds.call(this, c); const p = this.options.pad || 0; return L.bounds(b.min.subtract([p, p]), b.max.add([p, p])) } });
   new PadTiles('tiles/{z}/{x}/{y}.webp', { minZoom: 0, maxZoom: 6, maxNativeZoom: 3, tileSize: 256, keepBuffer: 10, bounds: TB, pad: 512 }).addTo(map);
   new PadTiles('tiles/{z}/{x}/{y}.webp', { minZoom: 0, maxZoom: 6, maxNativeZoom: 5, tileSize: 256, detectRetina: true, keepBuffer: 6, bounds: TB, updateWhenIdle: false, updateInterval: 120, pad: 256 }).addTo(map);
