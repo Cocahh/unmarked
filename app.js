@@ -169,8 +169,9 @@
   };
 
   function renderBrowse() {
-    view = 'browse';
+    view = 'browse'; sheet.classList.remove('place-view');
     const c = counts(), p = nextUp();
+    document.getElementById('shSub').textContent = `${c.done} of ${c.total} found`;
     const list = places.filter(passes);
     const groups = [
       ['Do these first', list.filter(x => !isDone(x) && x.tier === 'must' && x.status !== 'maybe_done'), 'The best ones. Pink means do it before the final mission.', 'quiet'],
@@ -225,7 +226,7 @@
 
   const STEPS = [['hint', 'Hint'], ['nudge', 'More help'], ['name', 'Its name']];
   function renderPlace(p) {
-    view = 'place';
+    view = 'place'; sheet.classList.add('place-view');
     const seen = S.seen[p.id] || {};
     const steps = STEPS.map(([k, t]) => {
       const val = dec(p[k]); if (!val) return '';
@@ -343,6 +344,7 @@
   sheet.addEventListener('touchend', endTouch);
   sheet.addEventListener('touchcancel', endTouch);
   document.getElementById('grabber').onclick = () => snap(detent === 'full' ? order()[0] : 'full');
+  document.getElementById('shClose').onclick = () => { if (view === 'place') closePlace(); else snap('peek') };
   map.on('dragstart', () => { if (!desk() && detent === 'full') snap(order()[0]) });
 
   /* filter menu */
