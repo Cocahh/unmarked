@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f86b4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Unmarked">
+<meta name="robots" content="noindex">
+<title>Unmarked</title>
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/unmarked-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@700;800;900&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="map" aria-label="Map of Leonida"></div>
+
+<header class="masthead">
+  <h1 class="wordmark">Unmarked</h1>
+  <p class="tally" id="tally"></p>
+</header>
+
+<div class="tools">
+  
+  <button class="tool" id="filterBtn" aria-label="Filter places" aria-expanded="false" aria-controls="filters">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>Filter
+  </button>
+  <button class="tool" id="homeBtn" aria-label="Show the whole map">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+  </button>
+</div>
+
+<section class="filters" id="filters" hidden>
+  <h2>Show on the map</h2>
+  <div class="chips" id="catChips"></div>
+  <label class="switch"><input type="checkbox" id="hideDone"> <span>Hide what I've finished</span></label>
+  <label class="switch"><input type="checkbox" id="finaleOnly"> <span>Only things that lock after the final mission</span></label>
+  <button class="link" id="resetBtn">Reset my progress</button>
+  <p class="credit">Map based on the <a href="https://gtadb.org" target="_blank" rel="noopener">GTA VI Community Map by Yanis and contributors (gtadb.org)</a>, CC BY 4.0, recolored and relabeled. A fan project, not affiliated with Rockstar Games.</p>
+</section>
+
+<aside class="sheet" id="sheet" data-snap="peek" aria-label="Places">
+  <div class="grip" id="grip"><span></span></div>
+  <div class="sheet-body" id="sheetBody">
+    <div class="view view-list" id="viewList"></div>
+    <div class="view view-detail" id="viewDetail" hidden></div>
+  </div>
+</aside>
+
+
+<script src="vendor/leaflet.js"></script>
+<script src="data.js"></script>
+<script>if (/[?&]sample=1(&|$)/.test(location.search)) document.write('<script src="data.sample.js"><\/script>');</script>
+<script src="app.js"></script>
+</body>
+</html>
