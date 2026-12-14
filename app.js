@@ -1,272 +1,309 @@
 (() => {
   const D = window.LEONIDA;
-  const KEY = 'leonida.v1';
-  const CATS = {
-    questline: { name: 'Side story', plural: 'Side stories' },
-    strange: { name: 'Strange', plural: 'Strange' },
-    stranger: { name: 'Encounter', plural: 'Encounters' },
-    mystery: { name: 'Mystery', plural: 'Mysteries' },
-    oddity: { name: 'Oddity', plural: 'Oddities' },
-    activity: { name: 'Activity', plural: 'Activities' },
-  };
-  const ICONS = {
-    questline: '<path class="g" d="M7.6 8.9C7.6 5.9 9.6 3.8 12.3 3.8c2.8 0 4.8 1.9 4.8 4.4 0 2-1 3.1-2.6 4.2-1.2.8-1.6 1.4-1.6 2.6v.5H9.4v-.9c0-2.1.8-3.3 2.4-4.4 1.1-.8 1.6-1.3 1.6-2.1 0-.9-.7-1.5-1.5-1.5-1 0-1.7.7-1.8 1.9zM9.3 17.2h3.9v3.6H9.3z"/>',
-    strange: '<path class="g" fill-rule="evenodd" d="M12 5C6.2 5 2 12 2 12s4.2 7 10 7 10-7 10-7-4.2-7-10-7zm0 3.4a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2zm0 2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/>',
-    stranger: '<path class="g" d="M12 3.2a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zM3.8 21c0-4.6 3.7-7.8 8.2-7.8s8.2 3.2 8.2 7.8z"/>',
-    mystery: '<path class="g" fill-rule="evenodd" d="M10.2 2.8a7.4 7.4 0 0 1 6.1 11.6l5 5-2.6 2.6-5-5A7.4 7.4 0 1 1 10.2 2.8zm0 3.3a4.1 4.1 0 1 0 0 8.2 4.1 4.1 0 0 0 0-8.2z"/>',
-    oddity: '<path class="g" fill-rule="evenodd" d="M3.8 7.3h3.3l1.7-2.6h6.4l1.7 2.6h3.3c.9 0 1.6.7 1.6 1.6v9.3c0 .9-.7 1.6-1.6 1.6H3.8c-.9 0-1.6-.7-1.6-1.6V8.9c0-.9.7-1.6 1.6-1.6zm8.2 2.6a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/>',
-    activity: '<path class="g" d="M12 2.6a3.7 3.7 0 0 1 1.1 7.2v5.1H10.9V9.8A3.7 3.7 0 0 1 12 2.6zM4.6 15.6h14.8c.9 0 1.6.7 1.6 1.6v2.6c0 .9-.7 1.6-1.6 1.6H4.6c-.9 0-1.6-.7-1.6-1.6v-2.6c0-.9.7-1.6 1.6-1.6z"/>',
-  };
-  const glyph = (cat) => `<svg class="blip" viewBox="0 0 24 24" aria-hidden="true" style="fill:var(--c-${cat})">${ICONS[cat]}</svg>`;
-  const dec = s => { try { return s ? decodeURIComponent(escape(atob(s))) : '' } catch (e) { return '' } };
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const KEY = 'unmarked.v1';
 
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { return {} } };
-  const S = Object.assign({ done: {}, seen: {}, cats: Object.fromEntries(Object.keys(CATS).map(k => [k, true])), hideDone: false, finaleOnly: false }, load());
+  const CATS = {
+    questline: { one: 'Side story', many: 'Side stories', d: 'M7.2 2.8h9.6c.9 0 1.6.7 1.6 1.6v16.8L12 16.6l-6.4 4.6V4.4c0-.9.7-1.6 1.6-1.6z', k: 1.04 },
+    strange: { one: 'Strange', many: 'Strange', d: 'M14.6 2.6A9.4 9.4 0 1 0 21.4 16.2 7.6 7.6 0 0 1 14.6 2.6z', k: .98 },
+    stranger: { one: 'Encounter', many: 'Encounters', d: 'M6 3.6h12a3.4 3.4 0 0 1 3.4 3.4v6.6a3.4 3.4 0 0 1-3.4 3.4h-5.4L7.4 21v-4H6a3.4 3.4 0 0 1-3.4-3.4V7A3.4 3.4 0 0 1 6 3.6z', k: .96 },
+    mystery: { one: 'Mystery', many: 'Mysteries', d: 'M7 6.25h3a3 3 0 1 1 6 0h4v4.5a3 3 0 1 0 0 6v4H7v-4.5a3 3 0 1 1 0-6z', k: 1.14 },
+    oddity: { one: 'Oddity', many: 'Oddities', d: 'M12 18.6 2.9 10.9A2.4 2.4 0 0 1 4.4 6.8 2.7 2.7 0 0 1 8.1 3.5 2.8 2.8 0 0 1 12 2.3 2.8 2.8 0 0 1 15.9 3.5 2.7 2.7 0 0 1 19.6 6.8 2.4 2.4 0 0 1 21.1 10.9ZM8 18.4h8l1.2 3.4H6.8z', ribs: 'M12 16.4 6.6 6.4M12 16.4V4.6M12 16.4l5.4-10', k: 1 },
+    activity: { one: 'Activity', many: 'Activities', d: 'M4 4.6h16c1 0 1.8.8 1.8 1.8v3a2.6 2.6 0 0 0 0 5.2v3c0 1-.8 1.8-1.8 1.8H4c-1 0-1.8-.8-1.8-1.8v-3a2.6 2.6 0 0 0 0-5.2v-3c0-1 .8-1.8 1.8-1.8z', k: 1.04 },
+  };
+  const HEX = { questline: '#EC5B45', stranger: '#F0901F', mystery: '#5A5FD8', strange: '#A84FD0', oddity: '#109FA6', activity: '#2E9E57', done: '#8E8E96' };
+  const gp = (c, fg, bg) => `<path d="${CATS[c].d}" fill="${fg}"/>` + (CATS[c].ribs ? `<path d="${CATS[c].ribs}" fill="none" stroke="${bg}" stroke-width="1.5" stroke-linecap="round"/>` : '');
+  const glyph = (c, bg) => `<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(${CATS[c].k}) translate(-12 -12)">${gp(c, '#fff', bg)}</g></svg>`;
+  const disc = (c, fill) => `<span class="disc" style="background:${fill || HEX[c]}">${glyph(c, fill || HEX[c])}</span>`;
+  const CHECK = '<svg viewBox="0 0 14 14"><path d="M3 7.4l2.6 2.6L11 4.4"/></svg>';
+  const dec = s => { try { return s ? decodeURIComponent(escape(atob(s))) : '' } catch (e) { return '' } };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* state */
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null } catch (e) { return null } };
+  let S = load();
+  if (!S) {
+    S = { done: {}, seen: {}, hidden: {}, hideDone: false, pill: 'all' };
+    try { const old = JSON.parse(localStorage.getItem('leonida.v1')); if (old && old.done) S.done = old.done } catch (e) {}
+  }
+  S.seen = S.seen || {}; S.hidden = S.hidden || {}; S.done = S.done || {};
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 
   const places = D.places.slice().sort((a, b) => a.rank - b.rank);
   const byId = Object.fromEntries(places.map(p => [p.id, p]));
   const isDone = p => !!S.done[p.id];
-  const visible = p => S.cats[p.cat] && !(S.hideDone && isDone(p)) && !(S.finaleOnly && !p.finale);
+  const onMap = p => !S.hidden[p.cat] && !(S.hideDone && isDone(p));
+  const inList = p => S.pill === 'all' || p.cat === S.pill;
 
-  // map
+  /* map */
   const crs = L.extend({}, L.CRS.Simple, { transformation: new L.Transformation(1 / 32, 512, -1 / 32, 512) });
-  const ISLAND = L.latLngBounds([[-8300, -10000], [9900, 3500]]);
-  const map = L.map('map', {
-    crs, minZoom: 0, maxZoom: 6, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90,
-    maxBounds: ISLAND.pad(0.25), maxBoundsViscosity: 0.8, attributionControl: false, zoomControl: false,
-    bounceAtZoomLimits: false,
-  });
-  L.tileLayer('tiles/{z}/{x}/{y}.webp', {
-    minZoom: 0, maxZoom: 6, maxNativeZoom: 5, tileSize: 256, detectRetina: true, keepBuffer: 4,
-    bounds: L.latLngBounds([[-8448, -10240], [10240, 3840]]), updateWhenIdle: false,
-  }).addTo(map);
+  const LAND = L.latLngBounds([[-8250, -8900], [9800, 2650]]);
+  const map = L.map('map', { crs, minZoom: 0, maxZoom: 6, zoomSnap: 0.25, zoomDelta: .5, attributionControl: false, zoomControl: false, maxBounds: LAND.pad(0.35), maxBoundsViscosity: .8, bounceAtZoomLimits: false });
+  L.tileLayer('tiles/{z}/{x}/{y}.webp', { minZoom: 0, maxZoom: 6, maxNativeZoom: 5, tileSize: 256, detectRetina: true, keepBuffer: 4, bounds: L.latLngBounds([[-8448, -10240], [10240, 3840]]) }).addTo(map);
 
-  const isDesk = () => matchMedia('(min-width: 900px)').matches;
-  const pad = () => isDesk() ? { paddingTopLeft: [440, 40], paddingBottomRight: [40, 40] } : { paddingTopLeft: [20, 110], paddingBottomRight: [20, 170] };
-  const home = (animate) => map.fitBounds(ISLAND, Object.assign({ animate }, pad()));
-  home(false);
-
-  const zoomClass = () => { const el = map.getContainer(); el.className = el.className.replace(/\bz-\d\b/g, '').trim() + ' z-' + Math.max(0, Math.min(6, Math.floor(map.getZoom()))) };
-  map.on('zoomend', zoomClass); zoomClass();
-
-  for (const r of D.regions) {
-    L.marker([r.y, r.x], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'region r-' + r.size, html: `<span>${esc(r.name)}</span>`, iconSize: [0, 0] }) }).addTo(map);
-  }
-
-  const markers = {}, rings = {};
-  let selected = null;
-  const pinIcon = p => {
-    const big = p.tier === 'must';
-    const s = big ? 34 : 26;
-    const cls = ['pin', isDone(p) ? 'is-done' : '', selected === p.id ? 'is-sel' : ''].join(' ');
-    return L.divIcon({ className: 'pin-wrap', iconSize: [s, s], iconAnchor: [s / 2, s / 2], html: `<div class="${cls}">${glyph(p.cat)}${big ? `<span class="rank">${p.rank}</span>` : ''}</div>` });
-  };
-  for (const p of places) {
-    const m = L.marker([p.y, p.x], { icon: pinIcon(p), keyboard: true, title: p.label, riseOnHover: true, zIndexOffset: 1000 - p.rank });
-    m.on('click', () => open(p.id, { fly: false }));
-    markers[p.id] = m;
-    if (p.prec === 'area' || p.prec === 'near') {
-      rings[p.id] = L.circle([p.y, p.x], { radius: p.r || (p.prec === 'area' ? 600 : 250), color: '#1e1838', weight: 2, dashArray: '2 7', lineCap: 'round', fillColor: '#fffcf7', fillOpacity: 0.22, interactive: false });
-    }
-  }
-  const refreshPins = () => {
-    for (const p of places) {
-      const m = markers[p.id], on = visible(p);
-      if (on && !map.hasLayer(m)) m.addTo(map);
-      if (!on && map.hasLayer(m)) m.remove();
-      if (on) m.setIcon(pinIcon(p));
-      const r = rings[p.id];
-      if (r) { const show = on && (selected === p.id || map.getZoom() >= 3); if (show && !map.hasLayer(r)) r.addTo(map); if (!show && map.hasLayer(r)) r.remove() }
-    }
-  };
-  map.on('zoomend', refreshPins);
-
-  // sheet
+  const desk = () => matchMedia('(min-width: 900px)').matches;
+  const H = () => window.innerHeight;
   const sheet = document.getElementById('sheet');
-  const body = document.getElementById('sheetBody');
-  const vList = document.getElementById('viewList');
-  const vDetail = document.getElementById('viewDetail');
-  const snaps = ['peek', 'half', 'full'];
-  const setSnap = s => { sheet.dataset.snap = s; };
+  const scroll = document.getElementById('scroll');
+  const footer = document.getElementById('footer');
+  const PEEK = 112;
 
+  let mode = 'peek';
+  let selected = null;
+  let cameFromList = false;
+
+  const visibleRect = () => {
+    if (desk()) return { left: 430, top: 0, bottom: 0 };
+    const h = mode === 'peek' ? PEEK + 16 : mode === 'place' ? (parseFloat(sheet.style.height) || sheet.offsetHeight) + 16 : 0;
+    return { left: 0, top: 70, bottom: h };
+  };
+  const home = (animate) => {
+    const v = visibleRect();
+    map.fitBounds(LAND, { paddingTopLeft: [v.left + 14, v.top], paddingBottomRight: [14, v.bottom + 10], animate });
+  };
+
+  /* region labels */
+  const labelMarkers = D.regions.map(r => ({ r, m: L.marker([r.y, r.x], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<span class="mlabel ${r.size}">${esc(r.name)}</span>` }) }).addTo(map) }));
+
+  /* blips */
+  const SZ = { disc: 22, sel: 40, dot: 10 };
+  const svgBlip = (p, kind) => {
+    const c = isDone(p) ? HEX.done : HEX[p.cat];
+    if (kind === 'dot') { const d = SZ.dot; return `<svg width="${d}" height="${d}" viewBox="${-d / 2} ${-d / 2} ${d} ${d}"><circle r="${d / 2 - .75}" fill="${c}" stroke="#fff" stroke-width="1.5"/></svg>` }
+    const d = kind === 'sel' ? SZ.sel : SZ.disc, r = d / 2, sc = (d * .5) / 24 * CATS[p.cat].k;
+    if (kind !== 'sel' && p.prec !== 'exact' && !isDone(p)) {
+      return `<svg width="${d}" height="${d}" viewBox="${-r} ${-r} ${d} ${d}"><circle r="${r - 1.25}" fill="#fff" stroke="${c}" stroke-width="2.5"/><g transform="scale(${sc}) translate(-12 -12)">${gp(p.cat, c, '#fff')}</g></svg>`;
+    }
+    return `<svg width="${d}" height="${d}" viewBox="${-r} ${-r} ${d} ${d}"><circle r="${r - (kind === 'sel' ? 1.25 : .75)}" fill="${c}" stroke="#fff" stroke-width="${kind === 'sel' ? 2.5 : 1.5}"/><g transform="scale(${sc}) translate(-12 -12)">${gp(p.cat, '#fff', c)}</g></svg>`;
+  };
+  const markers = {};
+  let ring = null;
+  function drawBlips() {
+    const vis = places.filter(onMap);
+    const order = vis.slice().sort((a, b) => (b.id === selected) - (a.id === selected) || isDone(a) - isDone(b) || a.rank - b.rank);
+    const placed = [];
+    const z = map.getZoom();
+    for (const p of places) if (markers[p.id] && !vis.includes(p)) { markers[p.id].remove(); delete markers[p.id] }
+    for (const p of order) {
+      const pt = map.latLngToContainerPoint([p.y, p.x]);
+      let kind = p.id === selected ? 'sel' : isDone(p) || p.status === 'maybe_done' ? 'dot' : 'disc';
+      if (kind === 'disc' && z < 4 && placed.some(o => o.kind !== 'dot' && Math.hypot(o.pt.x - pt.x, o.pt.y - pt.y) < 22)) kind = 'dot';
+      placed.push({ p, pt, kind });
+      const label = kind === 'sel' ? `<span class="mlabel l pinlabel" style="transform:translate(${SZ.sel / 2 + 6}px,-50%)">${esc(p.label)}</span>` : '';
+      const html = `<div class="pinwrap">${svgBlip(p, kind)}${label}</div>`;
+      const key = kind + (isDone(p) ? 'd' : '');
+      let m = markers[p.id];
+      if (!m) {
+        m = L.marker([p.y, p.x], { keyboard: true, title: p.label, icon: L.divIcon({ className: '', iconSize: [0, 0], html }) });
+        m.on('click', () => openPlace(p.id, { fly: false }));
+        m.addTo(map); markers[p.id] = m; m._k = key;
+      } else if (m._k !== key) { m.setIcon(L.divIcon({ className: '', iconSize: [0, 0], html })); m._k = key }
+      m.setZIndexOffset(kind === 'sel' ? 3000 : kind === 'disc' ? 1000 - p.rank : -500);
+    }
+    if (ring) { ring.remove(); ring = null }
+    const sp = selected && byId[selected];
+    if (sp && sp.prec !== 'exact') ring = L.circle([sp.y, sp.x], { radius: sp.r || (sp.prec === 'area' ? 800 : 300), color: HEX[sp.cat], weight: 1.5, fillColor: HEX[sp.cat], fillOpacity: .14, interactive: false }).addTo(map);
+    requestAnimationFrame(() => declutterLabels(placed));
+  }
+  function declutterLabels(placed) {
+    const z = map.getZoom();
+    for (const { r, m } of labelMarkers) {
+      const el = m.getElement() && m.getElement().querySelector('.mlabel');
+      if (!el) continue;
+      const showZ = r.size === 'l' ? true : r.size === 'm' ? z >= 1.5 : z >= 2.5;
+      el.classList.toggle('hidden', !showZ);
+      if (!showZ) continue;
+      const b = el.getBoundingClientRect();
+      const hit = placed.some(({ pt, kind }) => { const rr = kind === 'sel' ? 22 : kind === 'disc' ? 12 : 6; return pt.x + rr > b.left - 2 && pt.x - rr < b.right + 2 && pt.y + rr > b.top - 2 && pt.y - rr < b.bottom + 2 });
+      if (hit) el.classList.add('hidden');
+    }
+  }
+  map.on('zoomend moveend', drawBlips);
+
+  /* views */
+  const counts = () => ({ done: places.filter(isDone).length, total: places.length });
+  const nextUp = () => places.find(p => !isDone(p) && p.status !== 'maybe_done' && onMap(p)) || places.find(p => !isDone(p));
+  const meta = p => `${CATS[p.cat].one}, ${esc(p.area)}`;
+
+  function setMode(m) {
+    mode = m;
+    document.body.classList.toggle('large', m === 'list');
+    document.body.classList.toggle('place-open', m === 'place');
+    if (m === 'peek' && !desk()) sheet.style.height = PEEK + 'px';
+  }
+
+  function viewPeek() {
+    setMode('peek'); footer.hidden = true;
+    const p = nextUp(), c = counts();
+    if (!p) { scroll.innerHTML = `<div class="peek"><div class="txt"><div class="name">Everything is done</div><div class="meta">${c.done} of ${c.total} found</div></div></div>`; return }
+    scroll.innerHTML = `<div class="peek" id="peek">
+      ${disc(p.cat)}
+      <div class="txt"><div class="kicker">Up next${p.finale ? ', <b>before the final mission</b>' : ''}</div><div class="name">${esc(p.label)}</div><div class="meta">${meta(p)}</div></div>
+      <div class="count"><div class="k">Found</div><div class="v">${c.done} of ${c.total}</div></div>
+    </div>`;
+    document.getElementById('peek').onclick = e => { if (e.target.closest('.disc') || e.target.closest('.name')) openPlace(p.id, { fly: true }); else viewList() };
+  }
+
+  const ringSvg = '';
+  const row = p => {
+    const m = `${meta(p)}${p.status === 'started' && !isDone(p) ? ', started' : ''}${p.finale && !isDone(p) ? ', <b>before the finale</b>' : ''}`;
+    return `<div class="item ${isDone(p) ? 'is-done' : ''} ${p.status === 'maybe_done' ? 'maybe' : ''}" data-id="${p.id}">
+      ${disc(p.cat)}
+      <div class="txt"><div class="name">${esc(p.label)}</div><div class="meta">${m}</div></div>
+      <button class="check" data-check="${p.id}" aria-label="${isDone(p) ? 'Mark as not done' : 'Mark as done'}"><i>${isDone(p) ? CHECK : ringSvg}</i></button>
+    </div>`;
+  };
+  function viewList() {
+    setMode('list'); footer.hidden = true; if (!desk()) sheet.style.height = '';
+    const c = counts();
+    const L1 = places.filter(inList);
+    const groups = [
+      ['Do these first', L1.filter(p => !isDone(p) && p.tier === 'must' && p.status !== 'maybe_done'), 'The best ones, and the ones that lock when the story ends.', ''],
+      ['Worth the drive', L1.filter(p => !isDone(p) && p.tier === 'great' && p.status !== 'maybe_done'), '', ''],
+      ['If you are nearby', L1.filter(p => !isDone(p) && p.tier === 'nice' && p.status !== 'maybe_done'), '', ''],
+      ['You might have done these', L1.filter(p => !isDone(p) && p.status === 'maybe_done'), 'They show up on the in-game map, so check them off if they are behind you.', 'quiet'],
+      ['Done', L1.filter(isDone), '', ''],
+    ];
+    const pill = (k) => `<button class="pill ${k === 'all' ? 'all' : ''} ${S.pill === k ? 'on' : ''}" data-pill="${k}">${k === 'all' ? 'Everything' : disc(k) + CATS[k].many}</button>`;
+    scroll.innerHTML = `<div class="list">
+      <div class="list-head">
+        <h1 class="wordmark">Unmarked</h1>
+        <div class="t-sub"><b>${c.done} of ${c.total}</b> found</div>
+        <div class="progress"><i style="width:${c.total ? c.done / c.total * 100 : 0}%"></i></div>
+      </div>
+      <div class="pills">${pill('all')}${Object.keys(CATS).filter(k => places.some(p => p.cat === k)).map(pill).join('')}</div>
+      ${groups.filter(g => g[1].length).map(([t, items, note, cls]) => `
+        <div class="section"><h3>${t}</h3><span class="n">${items.length}</span></div>
+        ${note ? `<div class="section-note ${cls}">${note}</div>` : ''}
+        <div class="box">${items.map(row).join('')}</div>`).join('') || '<div class="empty">Nothing in this category.</div>'}
+      <div class="list-foot">
+        <button class="reset" id="resetBtn">Reset progress</button>
+        <div class="credit">Map based on the <a href="https://gtadb.org" target="_blank" rel="noopener">GTA VI Community Map by Yanis and contributors (gtadb.org)</a>, CC BY 4.0, recolored. A fan project, not affiliated with Rockstar Games.</div>
+      </div>
+    </div>`;
+    scroll.scrollTop = 0;
+    scroll.querySelectorAll('.pill').forEach(b => b.onclick = () => { S.pill = b.dataset.pill; save(); const st = scroll.scrollTop; viewList(); scroll.scrollTop = st });
+    scroll.querySelectorAll('.item').forEach(el => el.onclick = e => { if (e.target.closest('.check')) return; cameFromList = true; openPlace(el.dataset.id, { fly: true }) });
+    scroll.querySelectorAll('.check').forEach(b => b.onclick = () => { const st = scroll.scrollTop; toggleDone(b.dataset.check); viewList(); scroll.scrollTop = st });
+    document.getElementById('resetBtn').onclick = () => { if (confirm('Clear everything you marked as done and every hint you opened?')) { S.done = {}; S.seen = {}; save(); drawBlips(); viewList() } };
+  }
+
+  const STEPS = [['hint', 'Hint'], ['nudge', 'More help'], ['name', 'Its name']];
+  function viewPlace(p) {
+    setMode('place');
+    const seen = S.seen[p.id] || {};
+    const steps = STEPS.map(([k, t]) => {
+      const val = dec(p[k]); if (!val) return '';
+      const open = !!seen[k];
+      return `<div class="step"><div class="row"><span class="k">${t}</span><button class="show ${open ? 'hide' : ''}" data-step="${k}">${open ? 'Hide' : 'Show'}</button></div>
+        ${open ? `<div class="body">${esc(val)}${k === 'name' && p.namePt ? `<span class="pt">Em português: ${esc(dec(p.namePt))}</span>` : ''}</div>` : ''}</div>`;
+    }).join('');
+    const progress = isDone(p) ? 'Done' : p.status === 'started' ? 'Started' : p.status === 'maybe_done' ? 'Maybe done' : 'Not started';
+    scroll.innerHTML = `<div class="place">
+      <div class="place-head">
+        <div class="h"><h1 class="t-title">${esc(p.label)}</h1><div class="t-sub">${meta(p)}</div></div>
+        <button class="close" id="closeBtn" aria-label="Close"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">Locks</div><div class="v ${p.finale ? 'due-text' : ''}">${p.finale ? 'Final mission' : 'Never'}</div></div>
+        <div class="stat"><div class="k">Where</div><div class="v">${p.prec === 'exact' ? 'Exact spot' : 'In the circle'}</div></div>
+        <div class="stat"><div class="k">Progress</div><div class="v">${progress}</div></div>
+      </div>
+      <div class="steps">${steps}</div>
+    </div>`;
+    footer.hidden = false;
+    footer.innerHTML = `<button class="primary ${isDone(p) ? 'is-done' : ''}" id="doneBtn"><svg viewBox="0 0 20 20"><path d="M4.5 10.4l3.6 3.6 7.4-7.6"/></svg>${isDone(p) ? 'Done' : 'Mark as done'}</button>`;
+    document.getElementById('closeBtn').onclick = closePlace;
+    document.getElementById('doneBtn').onclick = () => { toggleDone(p.id); viewPlace(p); fitPlaceSheet() };
+    scroll.querySelectorAll('.show').forEach(b => b.onclick = () => {
+      const k = b.dataset.step; S.seen[p.id] = Object.assign({}, S.seen[p.id], { [k]: !((S.seen[p.id] || {})[k]) }); save();
+      const st = scroll.scrollTop; viewPlace(p); fitPlaceSheet(); scroll.scrollTop = st;
+    });
+  }
+  function fitPlaceSheet() {
+    if (desk()) return;
+    const inner = scroll.firstElementChild;
+    const h = Math.min(Math.round(H() * .66), inner.scrollHeight + footer.offsetHeight + 12);
+    sheet.style.height = h + 'px';
+  }
+
+  function openPlace(id, { fly }) {
+    const p = byId[id]; if (!p) return;
+    selected = id;
+    viewPlace(p); fitPlaceSheet();
+    drawBlips();
+    const z = Math.max(map.getZoom(), p.prec === 'area' ? 2.25 : 3.25);
+    requestAnimationFrame(() => {
+      const v = visibleRect();
+      const target = map.project([p.y, p.x], z);
+      const offY = desk() ? 0 : (v.top - v.bottom) / 2 - 0;
+      const offX = desk() ? -215 : 0;
+      const c = map.unproject(target.subtract(L.point(offX, offY)), z);
+      map.flyTo(c, z, { animate: true, duration: fly ? .7 : .45 });
+    });
+    history.replaceState(null, '', location.pathname + location.search + '#' + id);
+  }
+  function closePlace() {
+    selected = null; drawBlips();
+    history.replaceState(null, '', location.pathname + location.search);
+    if (cameFromList || desk()) { cameFromList = false; viewList() } else viewPeek();
+  }
+
+  let lastDone = null;
+  function toggleDone(id) {
+    if (S.done[id]) delete S.done[id];
+    else { S.done[id] = Date.now(); lastDone = id; toast() }
+    save(); drawBlips();
+  }
+  let tt;
+  function toast() {
+    document.body.classList.add('toast-on'); clearTimeout(tt);
+    tt = setTimeout(() => document.body.classList.remove('toast-on'), 3500);
+  }
+  document.getElementById('undoBtn').onclick = () => {
+    if (lastDone) { delete S.done[lastDone]; save(); drawBlips(); if (mode === 'place' && selected) viewPlace(byId[selected]); else if (mode === 'list') viewList(); else viewPeek() }
+    document.body.classList.remove('toast-on');
+  };
+
+  /* filter menu */
+  const menu = document.getElementById('menu');
+  function renderMenu() {
+    menu.innerHTML = Object.keys(CATS).filter(k => places.some(p => p.cat === k)).map(k => `<button class="mi ${S.hidden[k] ? 'off' : ''}" data-cat="${k}" role="menuitemcheckbox" aria-checked="${!S.hidden[k]}"><span class="ck">${S.hidden[k] ? '' : CHECK}</span><span class="lbl">${CATS[k].many}</span>${disc(k)}</button>`).join('') +
+      `<div class="gap"></div><button class="mi" id="hideDoneBtn" role="menuitemcheckbox" aria-checked="${S.hideDone}"><span class="ck"></span><span class="lbl">Hide done</span><span class="sw ${S.hideDone ? 'on' : ''}"></span></button>`;
+    menu.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { const k = b.dataset.cat; S.hidden[k] = !S.hidden[k]; save(); renderMenu(); drawBlips(); if (mode === 'peek') viewPeek() });
+    document.getElementById('hideDoneBtn').onclick = () => { S.hideDone = !S.hideDone; save(); renderMenu(); drawBlips() };
+  }
+  document.getElementById('filterBtn').onclick = e => { e.stopPropagation(); renderMenu(); document.body.classList.toggle('menu-open') };
+  document.getElementById('homeBtn').onclick = () => home(true);
+  map.on('click', () => document.body.classList.remove('menu-open'));
+  document.addEventListener('click', e => { if (!e.target.closest('.menu') && !e.target.closest('.controls')) document.body.classList.remove('menu-open') });
+
+  /* sheet drag (mobile) */
+  const grab = document.getElementById('grabber');
   let drag = null;
-  const grip = document.getElementById('grip');
-  const startDrag = (e) => {
-    if (isDesk()) return;
-    const y = e.clientY;
-    const r = sheet.getBoundingClientRect();
-    drag = { y0: y, top0: r.top, moved: false, id: e.pointerId };
-    sheet.classList.add('dragging');
-  };
-  const moveDrag = (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dy = e.clientY - drag.y0;
-    if (Math.abs(dy) > 4) drag.moved = true;
-    const H = sheet.offsetHeight;
-    const top = Math.max(innerHeight - H, Math.min(innerHeight - 90, drag.top0 + dy));
-    sheet.style.transform = `translateY(${top - (innerHeight - H)}px)`;
-  };
-  const endDrag = (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    sheet.classList.remove('dragging');
-    const dy = e.clientY - drag.y0;
-    sheet.style.transform = '';
-    const cur = snaps.indexOf(sheet.dataset.snap);
-    if (!drag.moved) setSnap(snaps[(cur + 1) % 3] === 'full' && cur === 1 ? 'full' : cur === 2 ? 'peek' : snaps[cur + 1]);
-    else if (dy < -60) setSnap(snaps[Math.min(2, cur + (dy < -260 ? 2 : 1))]);
-    else if (dy > 60) setSnap(snaps[Math.max(0, cur - (dy > 260 ? 2 : 1))]);
+  const startDrag = y => { if (desk()) return; drag = { y0: y, h0: sheet.getBoundingClientRect().height, moved: false }; sheet.classList.add('dragging') };
+  const moveDrag = y => { if (!drag) return; const dy = y - drag.y0; if (Math.abs(dy) > 4) drag.moved = true; if (mode === 'list') { sheet.style.transform = `translateY(${Math.max(0, dy)}px)` } else sheet.style.height = Math.max(90, Math.min(H() - 60, drag.h0 - dy)) + 'px' };
+  const endDrag = y => {
+    if (!drag) return; sheet.classList.remove('dragging'); const dy = y - drag.y0; sheet.style.transform = '';
+    if (mode === 'list') { if (dy > 90) { if (selected) viewPlace(byId[selected]), fitPlaceSheet(); else viewPeek() } }
+    else if (mode === 'peek') { if (dy < -40 || !drag.moved) viewList(); else sheet.style.height = PEEK + 'px' }
+    else if (mode === 'place') { if (dy < -80) { cameFromList = false; viewList() } else if (dy > 80) closePlace(); else fitPlaceSheet() }
     drag = null;
   };
-  grip.addEventListener('pointerdown', e => { grip.setPointerCapture(e.pointerId); startDrag(e) });
-  grip.addEventListener('pointermove', moveDrag);
-  grip.addEventListener('pointerup', endDrag);
-  grip.addEventListener('pointercancel', endDrag);
-  // dragging the sheet body when it is scrolled to the top, or when peeking
-  let bodyDrag = null;
-  body.addEventListener('pointerdown', e => { if (isDesk() || e.pointerType === 'mouse') return; bodyDrag = { y: e.clientY, id: e.pointerId, st: body.scrollTop } });
-  body.addEventListener('pointermove', e => {
-    if (!bodyDrag || drag) return;
-    const dy = e.clientY - bodyDrag.y;
-    const peek = sheet.dataset.snap === 'peek';
-    if ((peek && Math.abs(dy) > 10) || (bodyDrag.st <= 0 && body.scrollTop <= 0 && dy > 10) || (sheet.dataset.snap === 'half' && dy < -10)) {
-      try { body.setPointerCapture(e.pointerId) } catch (er) {}
-      startDrag({ clientY: bodyDrag.y, pointerId: e.pointerId }); moveDrag(e);
-    }
-  });
-  body.addEventListener('pointermove', moveDrag);
-  body.addEventListener('pointerup', e => { if (drag) { drag.moved = true; endDrag(e) } bodyDrag = null });
-  body.addEventListener('pointercancel', e => { if (drag) endDrag(e); bodyDrag = null });
-  map.on('dragstart', () => { if (!isDesk() && sheet.dataset.snap !== 'peek' && !selected) setSnap('peek') });
+  grab.addEventListener('pointerdown', e => { grab.setPointerCapture(e.pointerId); startDrag(e.clientY) });
+  grab.addEventListener('pointermove', e => moveDrag(e.clientY));
+  grab.addEventListener('pointerup', e => endDrag(e.clientY));
+  grab.addEventListener('pointercancel', e => endDrag(e.clientY));
+  let td = null;
+  scroll.addEventListener('touchstart', e => { td = { y: e.touches[0].clientY, top: scroll.scrollTop <= 0 } }, { passive: true });
+  scroll.addEventListener('touchmove', e => { if (!td || desk()) return; const dy = e.touches[0].clientY - td.y; if (mode === 'peek' && Math.abs(dy) > 8 && !drag) startDrag(td.y); if (mode === 'list' && td.top && scroll.scrollTop <= 0 && dy > 8 && !drag) startDrag(td.y); if (drag) moveDrag(e.touches[0].clientY) }, { passive: true });
+  scroll.addEventListener('touchend', e => { if (drag) endDrag(e.changedTouches[0].clientY); td = null });
+  addEventListener('keydown', e => { if (e.key === 'Escape') { if (document.body.classList.contains('menu-open')) document.body.classList.remove('menu-open'); else if (selected) closePlace(); else if (mode === 'list' && !desk()) viewPeek() } });
 
-  // tally
-  const tally = () => {
-    const total = places.length, done = places.filter(isDone).length;
-    const left = places.filter(p => p.finale && !isDone(p)).length;
-    document.getElementById('tally').innerHTML = `<b>${done}</b> of ${total} done${left ? `, ${left} before the finale` : ''}`;
-  };
-
-  const GROUPS = [
-    { key: 'must', title: 'Do these before the final mission' },
-    { key: 'great', title: 'Worth the drive' },
-    { key: 'nice', title: 'If you are nearby' },
-  ];
-  const where = p => [p.area, p.when].filter(Boolean).join(', ');
-  const row = p => `
-    <button class="row ${isDone(p) ? 'is-done' : ''}" data-id="${p.id}">
-      ${glyph(p.cat)}
-      <span class="what"><strong>${esc(p.label)}</strong><span>${esc(CATS[p.cat].name)} in ${esc(p.area)}</span>${isDone(p) ? '' : p.status === 'started' ? '<em class="flag">Started</em>' : p.finale ? '<em class="flag">Before the finale</em>' : ''}</span>
-      <span class="num">${p.rank}</span>
-    </button>`;
-  const renderList = () => {
-    const vis = places.filter(visible);
-    let html = `<div class="list-head"><h2>Where to next</h2><p>${vis.filter(p => !isDone(p)).length} left</p></div>`;
-    if (!vis.length) html += `<p class="empty">Nothing matches these filters. Turn a category back on in the filter menu.</p>`;
-    for (const g of GROUPS) {
-      const items = vis.filter(p => p.tier === g.key && !isDone(p));
-      if (!items.length) continue;
-      html += `<div class="group">${g.title}</div>` + items.map(row).join('');
-    }
-    const fin = vis.filter(isDone);
-    if (fin.length) html += `<div class="group">Finished</div>` + fin.map(row).join('');
-    html += `<p class="credit">Map based on the <a href="https://gtadb.org" target="_blank" rel="noopener">GTA VI Community Map by Yanis and contributors (gtadb.org)</a>, CC BY 4.0, recolored and relabeled. A fan project, not affiliated with Rockstar Games.</p>`;
-    vList.innerHTML = html;
-    vList.querySelectorAll('.row').forEach(b => b.addEventListener('click', () => open(b.dataset.id, { fly: true })));
-  };
-
-  const STEPS = [
-    { key: 'hint', label: 'Show hint', sub: 'How to start it', card: 'Hint' },
-    { key: 'nudge', label: 'Still stuck', sub: 'More help', card: 'More help' },
-    { key: 'name', label: 'Show the name', sub: 'As it appears in game', card: 'Name in the game' },
-  ];
-  const renderDetail = (p) => {
-    const seen = S.seen[p.id] || 0;
-    const idx = places.filter(visible).indexOf(p);
-    const vis = places.filter(visible);
-    const tags = [];
-    if (p.finale) tags.push('<span class="tag warn">Do before the final mission</span>');
-    if (p.status === 'started') tags.push('<span class="tag started">You have started this</span>');
-    if (p.prec === 'area') tags.push('<span class="tag">Somewhere in the circle</span>');
-    if (p.parts > 1) tags.push(`<span class="tag">${p.parts} parts</span>`);
-    let steps = '';
-    STEPS.forEach((st, i) => {
-      const val = st.key === 'name' ? dec(p.name) : dec(p[st.key]);
-      if (!val) return;
-      const isOpen = seen > i, locked = seen < i;
-      steps += isOpen
-        ? `<div class="step-card"><small>${st.card}</small><p class="step-text">${esc(val)}${st.key === 'name' && p.namePt ? `<span class="pt">Em português: ${esc(dec(p.namePt))}</span>` : ''}</p></div>`
-        : `<button class="step-btn" data-step="${i}" ${locked ? 'disabled' : ''}><strong>${st.label}</strong><em>${locked ? 'Open the one above first' : st.sub}</em></button>`;
-    });
-    vDetail.innerHTML = `
-      <button class="back" id="backBtn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All places</button>
-      <div class="d-top">
-        ${glyph(p.cat)}
-        <div class="d-title"><h2>${esc(p.label)}</h2><p class="d-meta"><b>${esc(CATS[p.cat].name)}</b> in ${esc(p.area)}</p></div>
-      </div>
-      <div class="d-tags"><span class="tag rank">Number ${p.rank}</span>${tags.join('')}</div>
-      <div class="reveal">${steps}</div>
-      <div class="d-actions">
-        <button class="btn" id="goBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/></svg>Show on map</button>
-        <button class="btn primary ${isDone(p) ? 'is-on' : ''}" id="doneBtn" aria-pressed="${isDone(p)}">${isDone(p) ? 'Not done yet' : 'Mark as done'}</button>
-      </div>
-      <div class="d-nav">
-        <button id="prevBtn" ${idx <= 0 ? 'disabled' : ''}>Previous</button>
-        <button id="nextBtn" ${idx < 0 || idx >= vis.length - 1 ? 'disabled' : ''}>Next</button>
-      </div>`;
-    vDetail.querySelector('#backBtn').onclick = closeDetail;
-    vDetail.querySelector('#goBtn').onclick = () => { focusOn(p, true); if (!isDesk()) setSnap('peek') };
-    vDetail.querySelector('#doneBtn').onclick = () => { S.done[p.id] ? delete S.done[p.id] : S.done[p.id] = Date.now(); save(); renderDetail(p); refreshPins(); tally() };
-    vDetail.querySelectorAll('.step-btn:not([disabled])').forEach(b => b.onclick = () => { S.seen[p.id] = +b.dataset.step + 1; save(); renderDetail(p) });
-    const pr = vDetail.querySelector('#prevBtn'), nx = vDetail.querySelector('#nextBtn');
-    pr.onclick = () => open(vis[idx - 1].id, { fly: true }); nx.onclick = () => open(vis[idx + 1].id, { fly: true });
-  };
-
-  const focusOn = (p, animate) => {
-    const z = Math.max(map.getZoom(), p.prec === 'area' ? 3 : 4);
-    const target = map.project([p.y, p.x], z);
-    const off = isDesk() ? L.point(-210, 0) : L.point(0, sheet.dataset.snap === 'peek' ? 60 : innerHeight * 0.22);
-    map.flyTo(map.unproject(target.add(off), z), z, { animate, duration: animate ? .8 : 0 });
-  };
-  function open(id, { fly }) {
-    const p = byId[id]; if (!p) return;
-    const prev = selected; selected = id;
-    if (prev && markers[prev]) markers[prev].setIcon(pinIcon(byId[prev]));
-    refreshPins();
-    vList.hidden = true; vDetail.hidden = false; body.scrollTop = 0;
-    renderDetail(p);
-    if (!isDesk() && sheet.dataset.snap === 'peek') setSnap('half');
-    if (fly) focusOn(p, true);
-    history.replaceState(null, '', '#' + id);
-  }
-  function closeDetail() {
-    const prev = selected; selected = null;
-    if (prev && markers[prev]) markers[prev].setIcon(pinIcon(byId[prev]));
-    refreshPins();
-    vDetail.hidden = true; vList.hidden = false; renderList();
-    history.replaceState(null, '', location.pathname + location.search);
-  }
-
-  // filters
-  const fBtn = document.getElementById('filterBtn'), fPanel = document.getElementById('filters');
-  fBtn.onclick = () => { const on = fPanel.hidden; fPanel.hidden = !on; fBtn.setAttribute('aria-expanded', on) };
-  const chips = document.getElementById('catChips');
-  const renderChips = () => {
-    chips.innerHTML = Object.entries(CATS).filter(([k]) => places.some(p => p.cat === k)).map(([k, c]) =>
-      `<button class="chip" data-cat="${k}" aria-pressed="${S.cats[k]}">${glyph(k)}${c.plural} <small>${places.filter(p => p.cat === k).length}</small></button>`).join('');
-    chips.querySelectorAll('.chip').forEach(b => b.onclick = () => { S.cats[b.dataset.cat] = !S.cats[b.dataset.cat]; save(); renderChips(); refreshAll() });
-  };
-  const hd = document.getElementById('hideDone'), fo = document.getElementById('finaleOnly');
-  hd.checked = S.hideDone; fo.checked = S.finaleOnly;
-  hd.onchange = () => { S.hideDone = hd.checked; save(); refreshAll() };
-  fo.onchange = () => { S.finaleOnly = fo.checked; save(); refreshAll() };
-  document.getElementById('resetBtn').onclick = () => { if (confirm('Clear everything you marked as done and every hint you opened?')) { S.done = {}; S.seen = {}; save(); refreshAll() } };
-  document.getElementById('homeBtn').onclick = () => home(true);
-  map.on('click', () => { if (!fPanel.hidden) { fPanel.hidden = true; fBtn.setAttribute('aria-expanded', false) } });
-
-  function refreshAll() { refreshPins(); tally(); if (selected) renderDetail(byId[selected]); else renderList() }
-
-  renderChips(); refreshAll();
-  const h = location.hash.slice(1); if (h && byId[h]) open(h, { fly: true });
-  addEventListener('keydown', e => { if (e.key === 'Escape') { if (!fPanel.hidden) { fPanel.hidden = true; fBtn.setAttribute('aria-expanded', false) } else if (selected) closeDetail() } });
+  /* boot */
+  if (desk()) viewList(); else viewPeek();
+  home(false);
+  drawBlips();
+  const h = location.hash.slice(1);
+  if (h && byId[h]) openPlace(h, { fly: true });
+  addEventListener('resize', () => { drawBlips() });
 })();
