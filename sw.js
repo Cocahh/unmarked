@@ -1,11 +1,11 @@
-const V = 'unmarked-v15';
+const V = 'unmarked-v16';
 const MAP = 'unmarked-map-1';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'map/layer.js', 'map/worker.js', 'map/render.js', 'vendor/leaflet.js', 'vendor/leaflet.css', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png'];
 const GEO = 'map/leonida.bin?v=1';
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(V).then(async c => {
-    await c.addAll(SHELL);
+    await c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
     const m = await caches.open(MAP);
     if (!(await m.match(GEO))) await m.add(GEO).catch(() => {});
   }));
@@ -27,6 +27,6 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (u.origin === location.origin) {
-    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(r => { if (r.ok) caches.open(V).then(c => c.put(e.request, r.clone())); return r }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(r => { if (r.ok) { const k = r.clone(); caches.open(V).then(c => c.put(e.request, k)) } return r }).catch(() => caches.match(e.request, { ignoreSearch: true })));
   }
 });
