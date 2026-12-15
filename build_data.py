@@ -70,6 +70,20 @@ WITH = {'ufo-abduction-alien-chain': 'alone', 'haunted-car-ghost-girl': 'alone'}
 FINALE = {'circles-of-hell', 'gellhorn-missing-tourists', 'freddie-hurricane', 'robot-doll-warehouse'}
 
 
+GATE = {
+    'id': 'before-abe', 'cat': 'questline', 'label': 'Before you meet Abe', 'area': 'Downtown, Vice City',
+    'x': -537, 'y': 198, 'prec': 'exact', 'tier': 'must', 'finale': True, 'gate': True, 'with': 'either', 'status': 'new',
+    'name': 'Meet with Abe', 'namePt': 'Encontre-se com o Abe',
+    'steps': [
+        ("Spend the cash you carry on anything you still want, like cars, guns or property. Pocket cash is gone once the finale starts, and guides say Family Savings can't be withdrawn after the story.", None, None, 0),
+        ("Keep $150,000 for Abe's fee. You pay it in the BuckMe app, to Lucretia Law Group.", None, None, 0),
+        ("Optional. One guide says having $2,000,000 in Family Savings matters for the ending. Others finished with $500,000 and say it doesn't. Top it up only if you are close.", None, None, 0),
+        ("Save to a new slot. Once you talk to Abe, the last two missions run back to back with no saving and no replay.", None, None, 0),
+        ("Go to Abe's office when you are ready. After the credits the game brings you back to this moment, so everything else on the map stays open.", -537, 198, 0),
+    ],
+}
+
+
 def b64(s):
     return base64.b64encode(s.encode('utf-8')).decode() if s else ''
 
@@ -123,6 +137,10 @@ def main(src_path, out_path):
         if p.get('character') in ('jason', 'lucia', 'both'):
             rec['character'] = p['character']
         out.append(rec)
+    g = dict(GATE)
+    g.update(rank=10 ** 6, name=b64(g['name']), namePt=b64(g['namePt']), hint='', nudge='', stepStart=0,
+             steps=[dict(t=b64(t), **({'x': x, 'y': y} if x is not None else {})) for t, x, y, r in g['steps']])
+    out.append(g)
     out.sort(key=lambda r: r['rank'])
     for i, r in enumerate(out, 1):
         r['rank'] = i

@@ -302,7 +302,8 @@
     }
     const progress = isDone(p) ? 'Done' : stepped ? (idx > 0 ? 'In progress' : 'Not started') : p.status === 'started' ? 'Started' : p.status === 'maybe_done' ? 'Maybe done' : 'Not started';
     const notes = [];
-    if (p.finale) notes.push('<div class="note fin">Do it before the finale.</div>');
+    if (p.gate) notes.push('<div class="note fin">Do this last. Talking to Abe starts the finale.</div>');
+    else if (p.finale) notes.push('<div class="note fin">Do it before the finale.</div>');
     if (p.whoNote && stepped) notes.push(`<div class="note">${esc(p.whoNote)}.</div>`);
     if (stepped) { const cs = p.steps[idx]; if (cs.r) notes.push('<div class="note">This step is somewhere inside the circle.</div>') }
     else if (p.prec !== 'exact') notes.push('<div class="note">The start is somewhere inside the circle.</div>');
