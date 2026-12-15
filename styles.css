@@ -272,3 +272,4 @@ body.toast-on .toast { display: flex; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01s !important; animation-duration: .01s !important; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lg { background: rgba(22, 19, 37, .95); } }
+.leaflet-container canvas.leaflet-tile { image-rendering: auto; }

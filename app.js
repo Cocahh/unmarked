@@ -56,7 +56,17 @@
   const map = L.map('map', { crs, minZoom: 0, maxZoom: 5.5, zoomSnap: 0.25, zoomDelta: .5, attributionControl: false, zoomControl: false, maxBounds: LAND.pad(0.35), maxBoundsViscosity: .8, bounceAtZoomLimits: false });
   window.__map = map;
   const PadTiles = L.TileLayer.extend({ _getTiledPixelBounds: function (c) { const b = L.TileLayer.prototype._getTiledPixelBounds.call(this, c); const p = this.options.pad || 0; return L.bounds(b.min.subtract([p, p]), b.max.add([p, p])) } });
-  new PadTiles('tiles/{z}/{x}/{y}.webp', { minZoom: 0, maxZoom: 6, maxNativeZoom: 4, tileSize: 128, zoomOffset: 1, keepBuffer: 6, bounds: TB, updateWhenIdle: false, updateInterval: 120, pad: 192, className: 'hi' }).addTo(map);
+  const images = () => new PadTiles('tiles/{z}/{x}/{y}.webp', { minZoom: 0, maxZoom: 6, maxNativeZoom: 4, tileSize: 128, zoomOffset: 1, keepBuffer: 6, bounds: TB, updateWhenIdle: false, updateInterval: 120, pad: 192, className: 'hi' });
+  (() => {
+    if (/[?&]map=images(&|$)/.test(location.search) || !L.VectorMap) { images().addTo(map); return }
+    let old = null;
+    const showOld = () => { if (!old) old = images().addTo(map).bringToBack() };
+    const vec = window.__vec = new L.VectorMap('map/', { bounds: TB });
+    const wait = setTimeout(showOld, 900);
+    vec.on('fail', () => { clearTimeout(wait); showOld(); if (map.hasLayer(vec)) map.removeLayer(vec) });
+    vec.on('load', () => { clearTimeout(wait); if (old && !vec.dead) { map.removeLayer(old); old = null } });
+    vec.addTo(map).boot();
+  })();
   map.createPane('labels'); map.getPane('labels').style.zIndex = 590; map.getPane('labels').style.pointerEvents = 'none';
 
   const desk = () => matchMedia('(min-width: 900px)').matches;
