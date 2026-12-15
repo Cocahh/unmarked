@@ -59,11 +59,23 @@
   const images = () => new PadTiles('tiles/{z}/{x}/{y}.webp', { minZoom: 0, maxZoom: 6, maxNativeZoom: 4, tileSize: 128, zoomOffset: 1, keepBuffer: 6, bounds: TB, updateWhenIdle: false, updateInterval: 120, pad: 192, className: 'hi' });
   (() => {
     if (/[?&]map=images(&|$)/.test(location.search) || !L.VectorMap) { images().addTo(map); return }
+    const MK = 'unmarked.map', WEEK = 7 * 864e5;
+    let mem = {};
+    try { mem = JSON.parse(localStorage.getItem(MK)) || {} } catch (e) {}
+    const keep = o => { mem = Object.assign(mem, o); try { localStorage.setItem(MK, JSON.stringify(mem)) } catch (e) {} };
+    if (mem.live) keep({ live: 0, crashes: (mem.crashes || 0) + 1 });
+    if (mem.crashes >= 2) keep({ crashes: 0, images: Date.now() });
+    if (mem.images && Date.now() - mem.images < WEEK) { images().addTo(map); return }
     let old = null;
     const showOld = () => { if (!old) old = images().addTo(map).bringToBack() };
     const vec = window.__vec = new L.VectorMap('map/', { bounds: TB });
     const wait = setTimeout(showOld, 900);
-    vec.on('fail', () => { clearTimeout(wait); showOld(); if (map.hasLayer(vec)) map.removeLayer(vec) });
+    const alive = () => { if (!vec.dead) keep(document.hidden ? { live: 0, crashes: 0 } : { live: 1 }) };
+    alive();
+    document.addEventListener('visibilitychange', alive);
+    addEventListener('pagehide', () => keep({ live: 0, crashes: 0 }));
+    addEventListener('pageshow', e => { if (e.persisted) alive() });
+    vec.on('fail', e => { clearTimeout(wait); keep(Object.assign({ live: 0 }, e.why === 'slow' ? { images: Date.now() } : {})); showOld(); if (map.hasLayer(vec)) map.removeLayer(vec) });
     vec.on('load', () => { clearTimeout(wait); if (old && !vec.dead) { map.removeLayer(old); old = null } });
     vec.addTo(map).boot();
   })();

@@ -1,9 +1,10 @@
 import base64
 import json
 import math
+import os
 import sys
 
-LANDMARKS = '/private/tmp/claude-501/s/517261517954/scratchpad/scout/landmarks6.json'
+LANDMARKS = os.path.expanduser('~/Projects/leonida-mapsrc/landmarks6.json')
 
 REGIONS = [
     ("Vice City", 328, 815, "l"), ("Vice Beach", 1489, 872, "m"), ("Port Gellhorn", -7246, 4272, "l"),
@@ -52,7 +53,7 @@ STEPS = {
 
 
 import os
-_EXTRA = os.path.expanduser('~/.cache/agent-scratch/leonida/steps_extra.json')
+_EXTRA = os.path.expanduser('~/Projects/leonida-mapsrc/steps_extra.json')
 if os.path.exists(_EXTRA):
     for _p in json.load(open(_EXTRA)):
         if _p['id'] in STEPS or not _p.get('steps'):

@@ -1,6 +1,12 @@
 importScripts('render.js' + self.location.search);
 let M = null;
-const layer = (w, h) => { const c = new OffscreenCanvas(w, h); return c.getContext('2d') };
+let main = null, side = null;
+const sized = (c, w, h, o) => {
+  if (!c) return new OffscreenCanvas(w, h).getContext('2d', o);
+  if (c.canvas.width !== w || c.canvas.height !== h) { c.canvas.width = w; c.canvas.height = h }
+  return c;
+};
+const layer = (w, h) => { side = sized(side, w, h); side.setTransform(1, 0, 0, 1, 0, 0); side.clearRect(0, 0, w, h); return side };
 self.onmessage = async e => {
   const m = e.data;
   try {
@@ -13,9 +19,9 @@ self.onmessage = async e => {
       return;
     }
     const t = performance.now();
-    const c = new OffscreenCanvas(m.w, m.h), ctx = c.getContext('2d', { alpha: false });
-    UnmarkedMap.draw(ctx, M, m.X, m.Y, m.k, m.w, m.h, layer);
-    const bmp = c.transferToImageBitmap();
+    main = sized(main, m.w, m.h, { alpha: false });
+    UnmarkedMap.draw(main, M, m.X, m.Y, m.k, m.w, m.h, layer);
+    const bmp = main.canvas.transferToImageBitmap();
     self.postMessage({ id: m.id, bmp, ms: performance.now() - t }, [bmp]);
   } catch (err) {
     self.postMessage({ error: String(err && err.message || err), id: m.id });
