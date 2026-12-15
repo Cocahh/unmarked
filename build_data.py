@@ -51,6 +51,19 @@ STEPS = {
 }
 
 
+import os
+_EXTRA = os.path.expanduser('~/.cache/agent-scratch/leonida/steps_extra.json')
+if os.path.exists(_EXTRA):
+    for _p in json.load(open(_EXTRA)):
+        if _p['id'] in STEPS or not _p.get('steps'):
+            continue
+        STEPS[_p['id']] = {
+            'start': _p.get('start_index', 0) or 0,
+            'who': _p.get('who_note', ''),
+            'steps': [(st['text'], None if st.get('no_location') or not (st.get('x') or st.get('y')) else round(st['x']), None if st.get('no_location') or not (st.get('x') or st.get('y')) else round(st['y']), int(st.get('r') or 0)) for st in _p['steps']],
+        }
+
+
 WITH = {'ufo-abduction-alien-chain': 'alone', 'haunted-car-ghost-girl': 'alone'}
 
 
