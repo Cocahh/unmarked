@@ -194,6 +194,8 @@ body.full .sheet.browse-view .to-map { opacity: 1; transform: translate(-50%, 0)
 .stat .v.open { color: #7ee2a8; }
 .stat .v.closed { color: var(--peach); }
 .place .note { margin-top: 10px; padding-left: 4px; font: 400 15px/20px var(--sf); color: var(--label-2); }
+.place .tips { margin-top: 18px; padding: 0 4px; }
+.place .tips p { margin: 0 0 12px; font: 400 17px/23px var(--sf); }
 .place .note.fin { color: var(--magenta); }
 .steps { margin: 16px 0 0; border-radius: var(--box-r); background: var(--row); overflow: hidden; }
 .step { position: relative; }

@@ -10,10 +10,11 @@
     mystery: { one: 'Mystery', many: 'Mysteries', d: 'M7 6.25h3a3 3 0 1 1 6 0h4v4.5a3 3 0 1 0 0 6v4H7v-4.5a3 3 0 1 1 0-6z', k: 1.14 },
     oddity: { one: 'Oddity', many: 'Oddities', d: 'M12 18.6 2.9 10.9A2.4 2.4 0 0 1 4.4 6.8 2.7 2.7 0 0 1 8.1 3.5 2.8 2.8 0 0 1 12 2.3 2.8 2.8 0 0 1 15.9 3.5 2.7 2.7 0 0 1 19.6 6.8 2.4 2.4 0 0 1 21.1 10.9ZM8 18.4h8l1.2 3.4H6.8z', ribs: 'M12 16.4 6.6 6.4M12 16.4V4.6M12 16.4l5.4-10', k: 1 },
     activity: { one: 'Activity', many: 'Activities', d: 'M4 4.6h16c1 0 1.8.8 1.8 1.8v3a2.6 2.6 0 0 0 0 5.2v3c0 1-.8 1.8-1.8 1.8H4c-1 0-1.8-.8-1.8-1.8v-3a2.6 2.6 0 0 0 0-5.2v-3c0-1 .8-1.8 1.8-1.8z', k: 1.04 },
+    photo: { one: 'Photo spot', many: 'Photo spots', d: 'M9.2 4.4h5.6l1.5 2.3h2.9a2.2 2.2 0 0 1 2.2 2.2v8.5a2.2 2.2 0 0 1-2.2 2.2H4.8a2.2 2.2 0 0 1-2.2-2.2V8.9a2.2 2.2 0 0 1 2.2-2.2h2.9z', lens: true, k: .98 },
   };
-  const HEX = { questline: '#DC4430', stranger: '#D86F0A', mystery: '#2F6BDE', strange: '#9A3CC6', oddity: '#08868D', activity: '#1F8448', done: '#8E8E96' };
+  const HEX = { questline: '#DC4430', stranger: '#D86F0A', mystery: '#2F6BDE', strange: '#9A3CC6', oddity: '#08868D', activity: '#1F8448', photo: '#2C3558', done: '#8E8E96' };
   const WHO = { alone: 'Alone', together: 'Together', either: 'Either' };
-  const gp = (c, fg, bg) => `<path d="${CATS[c].d}" fill="${fg}"/>` + (CATS[c].ribs ? `<path d="${CATS[c].ribs}" fill="none" stroke="${bg}" stroke-width="1.5" stroke-linecap="round"/>` : '');
+  const gp = (c, fg, bg) => `<path d="${CATS[c].d}" fill="${fg}"/>` + (CATS[c].ribs ? `<path d="${CATS[c].ribs}" fill="none" stroke="${bg}" stroke-width="1.5" stroke-linecap="round"/>` : '') + (CATS[c].lens ? `<circle cx="12" cy="13" r="3.5" fill="none" stroke="${bg}" stroke-width="1.9"/>` : '');
   const glyph = (c, bg) => `<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(${CATS[c].k}) translate(-12 -12)">${gp(c, '#fff', bg)}</g></svg>`;
   const disc = (c, fin, fill) => `<span class="disc" style="background:${fill || HEX[c]}">${glyph(c, fill || HEX[c])}${fin ? '<i class="fin"></i>' : ''}</span>`;
   const CHECK = '<svg viewBox="0 0 14 14"><path d="M3 7.4l2.6 2.6L11 4.4"/></svg>';
@@ -146,16 +147,16 @@
     const nxt = nextUp();
     const vis = visibleSet();
     if (selected && !vis.some(p => p.id === selected)) vis.push(byId[selected]);
-    const order = vis.slice().sort((a, b) => (b.id === selected) - (a.id === selected) || (nxt && (b.id === nxt.id) - (a.id === nxt.id)) || isDone(a) - isDone(b) || a.rank - b.rank);
+    const order = vis.slice().sort((a, b) => (b.id === selected) - (a.id === selected) || (nxt && (b.id === nxt.id) - (a.id === nxt.id)) || !!b.spot - !!a.spot || isDone(a) - isDone(b) || a.rank - b.rank);
     const placed = [];
     const z = map.getZoom();
     for (const id in markers) if (!vis.some(p => p.id === id)) { markers[id].remove(); delete markers[id] }
     for (const p of order) {
       const pt = map.latLngToContainerPoint(pos(p));
       let kind = p.id === selected ? 'sel' : (!selected && view === 'browse' && nxt && p.id === nxt.id) ? 'next' : isDone(p) || p.status === 'maybe_done' ? 'dot' : 'disc';
-      if (kind === 'disc' && z < 4 && placed.some(o => o.kind !== 'dot' && Math.hypot(o.pt.x - pt.x, o.pt.y - pt.y) < 22)) kind = 'dot';
+      if (kind === 'disc' && !p.spot && z < 4 && placed.some(o => o.kind !== 'dot' && Math.hypot(o.pt.x - pt.x, o.pt.y - pt.y) < 22)) kind = 'dot';
       placed.push({ pt, kind });
-      const label = kind === 'sel' ? `<span class="mlabel l pinlabel" style="transform:translate(26px,-50%)">${esc(p.label)}</span>` : '';
+      const label = kind === 'sel' || p.spot ? `<span class="mlabel ${kind === 'sel' ? 'l' : 'm'} pinlabel" style="transform:translate(${kind === 'sel' ? 26 : 15}px,-50%)">${esc(p.label)}</span>` : '';
       const key = kind + (isDone(p) ? 'd' : '') + (p.finale ? 'f' : '');
       const html = `<div class="pinwrap">${svgBlip(p, kind)}${label}</div>`;
       let m = markers[p.id];
@@ -165,7 +166,7 @@
         m.addTo(map); markers[p.id] = m; m._k = key;
       } else if (m._k !== key) { m.setIcon(L.divIcon({ className: '', iconSize: [0, 0], html })); m._k = key }
       const ll = pos(p), cur = m.getLatLng(); if (cur.lat !== ll[0] || cur.lng !== ll[1]) m.setLatLng(ll);
-      m.setZIndexOffset(kind === 'sel' ? 3000 : kind === 'next' ? 2500 : kind === 'disc' ? 1000 - p.rank : -500);
+      m.setZIndexOffset(kind === 'sel' ? 3000 : kind === 'next' ? 2500 : kind === 'disc' ? (p.spot ? 2000 : 1000) - p.rank : -500);
     }
     if (ring) { ring.remove(); ring = null }
     const sp = selected && byId[selected];
@@ -195,9 +196,10 @@
   const home = animate => map.fitBounds(LAND, { paddingTopLeft: [(desk() ? 440 : 0) + 14, 70], paddingBottomRight: [14, visibleBottom() + 12], animate });
 
   /* header (same at every detent) */
-  const counts = () => ({ done: places.filter(isDone).length, total: places.length });
+  const quests = places.filter(p => !p.spot);
+  const counts = () => ({ done: quests.filter(isDone).length, total: quests.length });
   function nextUp() {
-    const ok = places.filter(p => !isDone(p) && p.status !== 'maybe_done' && passes(p));
+    const ok = quests.filter(p => !isDone(p) && p.status !== 'maybe_done' && passes(p));
     return ok.find(openNow) || ok[0] || null;
   }
   function renderHead() {
@@ -208,8 +210,10 @@
       else if (S.sync && p.win) kicker += openNow(p) ? `, open until ${hhmm(p.win[1])}` : `, <i>opens at ${hhmm(p.win[0])}</i>`;
       main = esc(p.label); meta = `${CATS[p.cat].one}, ${esc(p.area)}`; dsc = disc(p.cat, p.finale);
     } else {
+      const spots = filtersOn() ? visibleSet().filter(x => x.spot).length : 0;
       kicker = filtersOn() ? 'Nothing matches your filters' : 'All done'; main = filtersOn() ? 'Clear filters to see more' : 'You found everything'; meta = `${c.done} of ${c.total} found`;
-      dsc = `<span class="disc" style="background:var(--fill-2)">${CHECK.replace('stroke="#17142a"', '')}</span>`;
+      if (spots) { kicker = 'On the map'; main = 'Photo spots'; meta = `${spots} to visit` }
+      dsc = spots ? disc('photo') : `<span class="disc" style="background:var(--fill-2)">${CHECK.replace('stroke="#17142a"', '')}</span>`;
     }
     head.innerHTML = `${dsc}<div class="txt"><div class="kicker">${kicker}</div><div class="name">${main}</div><div class="meta">${meta}</div></div>
       <div class="slot"><div class="count"><div class="k">Found</div><div class="v">${c.done} of ${c.total}</div></div><button class="x" id="xBtn" aria-label="Back to the map"><span>${CHEV}</span></button></div>
@@ -231,7 +235,7 @@
   const row = p => `<div class="item ${isDone(p) ? 'is-done' : ''} ${p.status === 'maybe_done' ? 'maybe' : ''} ${p.status === 'started' && !isDone(p) ? 'started' : ''}" data-id="${p.id}">
       ${disc(p.cat, p.finale && !isDone(p))}
       <div class="txt"><div class="name">${esc(p.label)}</div><div class="meta">${metaLine(p)}</div></div>
-      <button class="check" data-check="${p.id}" aria-label="${isDone(p) ? 'Mark as not done' : 'Mark as done'}"><i>${isDone(p) ? CHECK : ''}</i></button>
+      ${p.spot ? '' : `<button class="check" data-check="${p.id}" aria-label="${isDone(p) ? 'Mark as not done' : 'Mark as done'}"><i>${isDone(p) ? CHECK : ''}</i></button>`}
     </div>`;
   function renderBrowse() {
     view = 'browse';
@@ -243,6 +247,7 @@
       ['Worth the drive', list.filter(x => !isDone(x) && x.tier === 'great' && x.status !== 'maybe_done'), ''],
       ['If you are nearby', list.filter(x => !isDone(x) && x.tier === 'nice' && x.status !== 'maybe_done'), ''],
       ['You might have done these', list.filter(x => !isDone(x) && x.status === 'maybe_done'), 'They show on the in-game map. Check them off if they are behind you.'],
+      ['Photo spots', list.filter(x => x.spot), 'Good places to photograph a car at night.'],
       ['Done', list.filter(isDone), ''],
     ];
     let empty = '';
@@ -309,6 +314,17 @@
   function renderPlace(p) {
     view = 'place';
     sheet.className = sheet.className.replace(/\b\w+-view\b/g, '').trim() + ' place-view';
+    if (p.spot) {
+      scroll.innerHTML = `<div class="place"><div class="place-body" id="placeBody">
+        <div class="place-head">
+          <div class="h"><h1 class="t-title">${esc(p.label)}</h1><div class="t-sub">${CATS[p.cat].one}, ${esc(p.area)}</div></div>
+          <button class="close" id="closeBtn" aria-label="Close"><span>${X}</span></button>
+        </div>
+        <div class="tips">${p.tips.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+      </div></div>`;
+      document.getElementById('closeBtn').onclick = () => closePlace();
+      return;
+    }
     const seen = S.seen[p.id] || {};
     const row = (k, t, val, extra = '') => `<div class="step ${seen[k] ? 'open' : ''}" data-step="${k}"><button class="step-row"><span class="k">${t}</span><span class="pill">Show</span><svg class="chev" viewBox="0 0 20 20"><path d="M5 8l5 5 5-5"/></svg></button>
         <div class="step-body"><div><p>${esc(val)}${k === 'name' && p.namePt ? `<span class="pt">Em português: ${esc(dec(p.namePt))}</span>` : ''}</p>${extra}</div></div></div>`;
@@ -552,7 +568,7 @@
   document.getElementById('syncBtn').onclick = () => {
     S.sync = { min: (+hourIn.value) * 60 + (+minIn.value), at: Date.now() };
     save(); closePopovers(); refresh();
-    const n = places.filter(p => passes(p, true) && !isDone(p) && openNow(p)).length;
+    const n = quests.filter(p => passes(p, true) && !isDone(p) && openNow(p)).length;
     if (!S.nowOnly) toast(`Synced. ${n} open now`, 'Show only those', () => { S.nowOnly = true; save(); refresh() });
     else toast('Synced', '', null);
   };

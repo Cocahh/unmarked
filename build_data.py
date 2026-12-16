@@ -85,6 +85,22 @@ GATE = {
 }
 
 
+SPOTS = [
+    {'id': 'photo-vice-city-casino', 'label': 'Vice City Casino', 'area': 'South of Waning Sands', 'x': -49, 'y': 3094,
+     'tips': ["Park in the lot on the east side of the casino.",
+              "Keep the casino behind the camera and look just south of east, toward the trees. North shows houses.",
+              "Best on a rainy night, when the ground reflects the lights."]},
+    {'id': 'photo-airport-lot', 'label': 'Airport parking lot', 'area': 'Vice City International Airport', 'x': -1770, 'y': -730,
+     'tips': ["A wide open lot with trees along its edges.",
+              "Look for white lamps at night. The streets around it glow orange.",
+              "Keep the camera low to hide the city behind the trees."]},
+    {'id': 'photo-evergreen-mall', 'label': 'Evergreen Mall', 'area': 'Waning Sands', 'x': -413, 'y': 4086,
+     'tips': ["Use the big lot northwest of the mall.",
+              "Frame one of the tall two-arm lamps beside the car.",
+              "Keep the mall behind the camera."]},
+]
+
+
 def b64(s):
     return base64.b64encode(s.encode('utf-8')).decode() if s else ''
 
@@ -145,6 +161,8 @@ def main(src_path, out_path):
     out.sort(key=lambda r: r['rank'])
     for i, r in enumerate(out, 1):
         r['rank'] = i
+    for i, s in enumerate(SPOTS, len(out) + 1):
+        out.append(dict(s, cat='photo', spot=True, prec='exact', rank=i, tier='spot', finale=False, status='new', **{'with': 'either'}))
     data = {'regions': [{'name': n, 'x': x, 'y': y, 'size': s} for n, x, y, s in REGIONS], 'places': out}
     open(out_path, 'w').write('window.LEONIDA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
     print('\n'.join(report))

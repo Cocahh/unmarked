@@ -1,4 +1,4 @@
-const V = 'unmarked-v16';
+const V = 'unmarked-v17';
 const MAP = 'unmarked-map-1';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'map/layer.js', 'map/worker.js', 'map/render.js', 'vendor/leaflet.js', 'vendor/leaflet.css', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png'];
 const GEO = 'map/leonida.bin?v=1';
